@@ -58,7 +58,7 @@
   }
 
   * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
+  html, body { margin: 0; min-height: 100%; overscroll-behavior: none; }
   body {
     background: var(--page);
     color: var(--ink);
@@ -188,7 +188,23 @@
   .btn:active { transform: translateY(2px); box-shadow: none; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
-  .settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; margin-top: 18px; }
+  .more { margin-top: 16px; }
+  .more summary {
+    list-style: none;
+    cursor: pointer;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 8px;
+    border-radius: 999px;
+  }
+  .more summary::-webkit-details-marker { display: none; }
+  .more .cur { display: block; margin-top: 3px; font-family: var(--sans); font-size: 12px; font-weight: 400; opacity: 0.85; }
+  .more summary::after { content: " \25BE"; }
+  .more[open] summary::after { content: " \25B4"; }
+  .more summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; margin-top: 8px; }
   .group { display: flex; flex-direction: column; align-items: center; gap: 5px; }
   .group .gl { font-size: 11px; color: var(--muted); }
   .seg { display: inline-flex; background: var(--shell-dark); border-radius: 999px; padding: 3px; }
@@ -211,7 +227,7 @@
     grid-template-rows: repeat(3, 66px);
     gap: 6px;
     justify-content: center;
-    margin-top: 22px;
+    margin-top: 14px;
   }
   .pad button {
     font-size: 24px;
@@ -229,6 +245,18 @@
   .pad .right { grid-column: 3; grid-row: 2; }
   .pad .down { grid-column: 2; grid-row: 3; }
   @media (hover: none), (pointer: coarse) { .pad { display: grid; } .hint { display: none; } }
+  @media (max-width: 520px) {
+    body { padding: 10px 8px calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .device { padding: 12px 12px 16px; border-radius: 26px 26px 40px 40px; }
+    .top { margin-bottom: 10px; }
+    h1 { font-size: 22px; }
+    .bezel { padding: 8px; border-radius: 12px; }
+    .lcd { padding: 6px; }
+    .hud { padding-bottom: 6px; margin-bottom: 6px; }
+    .val { font-size: 19px; }
+    .pad { grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(3, 54px); gap: 5px; margin-top: 10px; }
+    .more { margin-top: 8px; }
+  }
 
   .hint { margin: 16px 0 0; text-align: center; font-size: 11px; color: var(--muted); }
 
@@ -263,14 +291,18 @@
     </div>
   </div>
 
-  <section class="settings" id="settings" aria-label="Game settings"></section>
-
   <div class="pad" aria-label="Direction controls">
     <button class="up" type="button" aria-label="Up">&#9650;</button>
     <button class="left" type="button" aria-label="Left">&#9664;</button>
     <button class="right" type="button" aria-label="Right">&#9654;</button>
     <button class="down" type="button" aria-label="Down">&#9660;</button>
   </div>
+
+
+  <details class="more" id="more">
+    <summary>Game options <span class="cur" id="curOpts"></span></summary>
+    <section class="settings" id="settings" aria-label="Game settings"></section>
+  </details>
 
   <p class="hint">Arrow keys or WASD to steer. Space or P to pause.</p>
 </main>
@@ -622,6 +654,16 @@
   });
 
   /* ---------- Settings UI ---------- */
+  function syncSummary() {
+    var parts = GROUPS.map(function (g) {
+      for (var i = 0; i < g.opts.length; i++) {
+        if (g.opts[i][0] === settings[g.key]) return g.opts[i][1] + (g.key === 'speed' ? ' speed' : g.key === 'walls' ? ' walls' : ' theme');
+      }
+      return '';
+    });
+    document.getElementById('curOpts').textContent = parts.join(', ');
+  }
+
   function buildSettings() {
     var root = document.getElementById('settings');
     root.innerHTML = '';
@@ -648,6 +690,7 @@
           Array.prototype.forEach.call(seg.children, function (c, i) {
             c.setAttribute('aria-checked', String(g.opts[i][0] === o[0]));
           });
+          syncSummary();
           if (g.key === 'theme') applyTheme();
           else { if (state === 'running') pauseGame(); reset(); }
           if (e.detail) b.blur();
@@ -971,6 +1014,9 @@
   /* ---------- Boot ---------- */
   applyTheme();
   buildSettings();
+  syncSummary();
+  var touchLike = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (!touchLike) document.getElementById('more').open = true;
   syncSound();
   reset();
   resize();
