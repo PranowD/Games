@@ -245,6 +245,7 @@
   .pad .right { grid-column: 3; grid-row: 2; }
   .pad .down { grid-column: 2; grid-row: 3; }
   @media (hover: none), (pointer: coarse) { .pad { display: grid; } .hint { display: none; } }
+  body[data-controls="tap"] .pad, body[data-controls="swipe"] .pad { display: none; }
   @media (max-width: 520px) {
     body { padding: 10px 8px calc(16px + env(safe-area-inset-bottom, 0px)); }
     .device { padding: 12px 12px 16px; border-radius: 26px 26px 40px 40px; }
@@ -321,6 +322,7 @@
   var pauseBtn = document.getElementById('pauseBtn');
   var soundBtn = document.getElementById('soundBtn');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var touchLike = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
   /* ---------- Settings and themes ---------- */
   var THEMES = {
@@ -336,11 +338,12 @@
   };
   var BASE = { chill: 320, classic: 150, turbo: 80 };
   var GROUPS = [
-    { key: 'speed', label: 'Speed', opts: [['chill', 'Chill'], ['classic', 'Classic'], ['turbo', 'Turbo']] },
-    { key: 'walls', label: 'Walls', opts: [['solid', 'Solid'], ['wrap', 'Wrap']] },
-    { key: 'theme', label: 'Theme', opts: [['classic', 'LCD'], ['neon', 'Neon'], ['forest', 'Forest']] }
+    { key: 'controls', label: 'Controls', touchOnly: true, opts: [['buttons', 'Buttons', 'Arrow buttons'], ['tap', 'Tap board', 'Tap board'], ['swipe', 'Swipe', 'Swipe only']] },
+    { key: 'speed', label: 'Speed', opts: [['chill', 'Chill', 'Chill speed'], ['classic', 'Classic', 'Classic speed'], ['turbo', 'Turbo', 'Turbo speed']] },
+    { key: 'walls', label: 'Walls', opts: [['solid', 'Solid', 'Solid walls'], ['wrap', 'Wrap', 'Wrap walls']] },
+    { key: 'theme', label: 'Theme', opts: [['classic', 'LCD', 'LCD theme'], ['neon', 'Neon', 'Neon theme'], ['forest', 'Forest', 'Forest theme']] }
   ];
-  var settings = { speed: 'classic', walls: 'solid', theme: 'classic', sound: true };
+  var settings = { speed: 'classic', walls: 'solid', theme: 'classic', sound: true, controls: 'buttons' };
   var best = { solid: 0, wrap: 0 };
 
   try {
@@ -350,6 +353,7 @@
       if (saved.walls === 'solid' || saved.walls === 'wrap') settings.walls = saved.walls;
       if (THEMES[saved.theme]) settings.theme = saved.theme;
       if (typeof saved.sound === 'boolean') settings.sound = saved.sound;
+      if (saved.controls === 'buttons' || saved.controls === 'tap' || saved.controls === 'swipe') settings.controls = saved.controls;
     }
     best.solid = Number(localStorage.getItem('snake-best-solid')) || 0;
     best.wrap = Number(localStorage.getItem('snake-best-wrap')) || 0;
@@ -622,7 +626,7 @@
       h = '<div class="card"><h2>Ready?</h2>' +
         '<p>Eat the apples. Grab the gold star for 5 bonus points before it fades.</p>' +
         '<button class="btn primary" data-act="play" type="button">Play</button>' +
-        '<p class="small">Swipe, arrow keys or WASD to steer</p></div>';
+        '<p class="small">' + (touchLike ? (settings.controls === 'tap' ? 'Tap a side of the board to turn' : settings.controls === 'swipe' ? 'Swipe on the board to turn' : 'Use the arrow buttons or swipe to turn') : 'Arrow keys or WASD to steer') + '</p></div>';
     } else if (kind === 'paused') {
       h = '<div class="card"><h2>Paused</h2><div class="row">' +
         '<button class="btn primary" data-act="play" type="button">Resume</button>' +
@@ -655,11 +659,12 @@
 
   /* ---------- Settings UI ---------- */
   function syncSummary() {
-    var parts = GROUPS.map(function (g) {
+    var parts = [];
+    GROUPS.forEach(function (g) {
+      if (g.touchOnly && !touchLike) return;
       for (var i = 0; i < g.opts.length; i++) {
-        if (g.opts[i][0] === settings[g.key]) return g.opts[i][1] + (g.key === 'speed' ? ' speed' : g.key === 'walls' ? ' walls' : ' theme');
+        if (g.opts[i][0] === settings[g.key]) parts.push(g.opts[i][2]);
       }
-      return '';
     });
     document.getElementById('curOpts').textContent = parts.join(', ');
   }
@@ -670,6 +675,7 @@
     GROUPS.forEach(function (g) {
       var wrap = document.createElement('div');
       wrap.className = 'group';
+      if (g.touchOnly && !touchLike) wrap.hidden = true;
       var lab = document.createElement('span');
       lab.className = 'gl';
       lab.textContent = g.label;
@@ -692,6 +698,7 @@
           });
           syncSummary();
           if (g.key === 'theme') applyTheme();
+          else if (g.key === 'controls') applyControls();
           else { if (state === 'running') pauseGame(); reset(); }
           if (e.detail) b.blur();
         });
@@ -749,9 +756,26 @@
     }
   });
 
+  function applyControls() {
+    document.body.setAttribute('data-controls', touchLike ? settings.controls : 'buttons');
+    if (state === 'ready' && snake) showOverlay('ready');
+  }
+
+  // Tap board: the board is split into four triangles (top, bottom, left, right)
+  var zoneFlash = { dir: '', t: 0 };
+  function tapZone(e) {
+    var r = canvas.getBoundingClientRect();
+    var dx = e.clientX - (r.left + r.width / 2);
+    var dy = e.clientY - (r.top + r.height / 2);
+    var name = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    zoneFlash = { dir: name, t: 180 };
+    turn(DIRS[name]);
+  }
+
   var sw = null;
   canvas.addEventListener('pointerdown', function (e) {
     ensureAudio();
+    if (touchLike && settings.controls === 'tap') { sw = null; tapZone(e); return; }
     sw = { x: e.clientX, y: e.clientY };
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   });
@@ -839,6 +863,7 @@
       }
       if (shakeT > 0) shakeT -= dt;
       if (deathT > 0) deathT -= dt;
+      if (zoneFlash.t > 0) zoneFlash.t -= dt;
     }
   }
 
@@ -898,6 +923,28 @@
     if (settings.walls === 'wrap') ctx.setLineDash([0.35, 0.3]);
     ctx.strokeRect(0.04, 0.04, COLS - 0.08, ROWS - 0.08);
     ctx.restore();
+
+    // tap-board hints: small faint arrows at each edge that light up when tapped
+    if (touchLike && settings.controls === 'tap' && state !== 'over') {
+      var ARROWS = {
+        up: [[COLS / 2 - 0.7, 1.25], [COLS / 2 + 0.7, 1.25], [COLS / 2, 0.45]],
+        down: [[COLS / 2 - 0.7, ROWS - 1.25], [COLS / 2 + 0.7, ROWS - 1.25], [COLS / 2, ROWS - 0.45]],
+        left: [[1.25, ROWS / 2 - 0.7], [1.25, ROWS / 2 + 0.7], [0.45, ROWS / 2]],
+        right: [[COLS - 1.25, ROWS / 2 - 0.7], [COLS - 1.25, ROWS / 2 + 0.7], [COLS - 0.45, ROWS / 2]]
+      };
+      for (var an in ARROWS) {
+        var tri = ARROWS[an];
+        ctx.globalAlpha = zoneFlash.t > 0 && zoneFlash.dir === an ? 0.6 : 0.16;
+        ctx.fillStyle = theme.snake;
+        ctx.beginPath();
+        ctx.moveTo(tri[0][0], tri[0][1]);
+        ctx.lineTo(tri[1][0], tri[1][1]);
+        ctx.lineTo(tri[2][0], tri[2][1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
 
     // apple: pixel ring with a centre dot that gently beats
     if (food) {
@@ -1013,9 +1060,9 @@
 
   /* ---------- Boot ---------- */
   applyTheme();
+  applyControls();
   buildSettings();
   syncSummary();
-  var touchLike = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
   if (!touchLike) document.getElementById('more').open = true;
   syncSound();
   reset();
