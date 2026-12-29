@@ -169,6 +169,75 @@
     background: var(--ink);
     color: var(--lcd);
   }
+  .card.tour { gap: 8px; }
+  .card.tour h2 { font-size: 22px; }
+  .demo {
+    position: relative;
+    width: 170px;
+    height: 104px;
+    border: 2px dashed var(--ink);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .demo .edge { position: absolute; font-size: 12px; opacity: 0.35; line-height: 1; }
+  .demo .e-up { top: 4px; left: 50%; transform: translateX(-50%); }
+  .demo .e-down { bottom: 4px; left: 50%; transform: translateX(-50%); }
+  .demo .e-left { left: 5px; top: 50%; transform: translateY(-50%); }
+  .demo .e-right { right: 5px; top: 50%; transform: translateY(-50%); }
+  .demo .mini { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 2px; }
+  .demo .mini i { width: 9px; height: 9px; background: var(--ink); opacity: 0.5; display: block; }
+  .touch { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .ripple {
+    position: absolute;
+    left: -15px; top: -15px;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0;
+  }
+  .finger { position: absolute; left: -14px; top: -9px; width: 28px; height: 52px; }
+  .demo.swipe .touch { animation: swipeMove 3.6s ease-in-out infinite; }
+  .demo.swipe .ripple { animation: swipePress 3.6s linear infinite; }
+  .demo.tap .touch { animation: tapMove 3.2s ease-in-out infinite; }
+  .demo.tap .ripple { animation: tapPress 3.2s ease-out infinite; }
+  .demo .say {
+    position: absolute; right: 8px; top: 6px;
+    font-size: 11px; font-weight: 700; opacity: 0;
+  }
+  .demo.swipe .say1, .demo.tap .say1 { animation: say1 3.6s linear infinite; }
+  .demo.swipe .say2, .demo.tap .say2 { animation: say2 3.6s linear infinite; }
+  .demo.tap .say1, .demo.tap .say2 { animation-duration: 3.2s; }
+  @keyframes swipeMove {
+    0%, 10% { transform: translate(-38px, 6px); }
+    38%, 46% { transform: translate(38px, 6px); }
+    54%, 62% { transform: translate(0, 30px); }
+    90%, 100% { transform: translate(0, -24px); }
+  }
+  @keyframes swipePress {
+    0%, 7% { opacity: 0; transform: scale(0.6); }
+    10%, 38% { opacity: 0.35; transform: scale(1); }
+    44%, 59% { opacity: 0; transform: scale(0.6); }
+    62%, 90% { opacity: 0.35; transform: scale(1); }
+    96%, 100% { opacity: 0; transform: scale(0.6); }
+  }
+  @keyframes tapMove {
+    0%, 40% { transform: translate(58px, 4px); }
+    50%, 100% { transform: translate(0, -30px); }
+  }
+  @keyframes tapPress {
+    0%, 12% { opacity: 0; transform: scale(0.5); }
+    16% { opacity: 0.45; transform: scale(1); }
+    30%, 62% { opacity: 0; transform: scale(1.6); }
+    66% { opacity: 0.45; transform: scale(1); }
+    80%, 100% { opacity: 0; transform: scale(1.6); }
+  }
+  @keyframes say1 { 0%, 8% { opacity: 0; } 12%, 44% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes say2 { 0%, 58% { opacity: 0; } 62%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
+  .link {
+    background: none; border: 0; padding: 6px 8px; min-height: 32px;
+    font-family: var(--sans); font-size: 13px; color: var(--ink);
+    text-decoration: underline; cursor: pointer;
+  }
   .count { font-size: 88px; font-weight: 700; color: var(--ink); animation: pop 0.35s ease-out; text-shadow: 0 0 0 var(--lcd); }
   @keyframes pop { from { transform: scale(1.7); opacity: 0; } }
 
@@ -265,6 +334,9 @@
 
   @media (prefers-reduced-motion: reduce) {
     .val.bump, .count, .overlay { animation: none; }
+    .demo .touch, .demo .ripple, .demo .say { animation: none !important; }
+    .demo .ripple { opacity: 0.35; }
+    .demo .say1 { opacity: 1; }
   }
 </style>
 </head>
@@ -622,10 +694,27 @@
   function showOverlay(kind, n) {
     var h = '';
     overlay.className = 'overlay';
-    if (kind === 'ready') {
+    if (kind === 'tour') {
+      var tapMode = settings.controls === 'tap';
+      var finger = '<svg class="finger" viewBox="0 0 28 52" aria-hidden="true">' +
+        '<path d="M3 13 a11 11 0 0 1 22 0 V48 a3 3 0 0 1 -3 3 H6 a3 3 0 0 1 -3 -3 Z" fill="var(--key)" stroke="var(--ink)" stroke-width="2.2"/>' +
+        '<rect x="8.5" y="5" width="11" height="9" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.4" opacity="0.55"/></svg>';
+      var demo = '<div class="demo ' + (tapMode ? 'tap' : 'swipe') + '" aria-hidden="true">' +
+        (tapMode ? '<span class="edge e-up">&#9650;</span><span class="edge e-down">&#9660;</span><span class="edge e-left">&#9664;</span><span class="edge e-right">&#9654;</span>' : '') +
+        '<span class="mini"><i></i><i></i><i></i></span>' +
+        '<span class="say say1">' + (tapMode ? 'Tap right' : 'Drag right') + '</span>' +
+        '<span class="say say2">' + (tapMode ? 'Tap top' : 'Drag up') + '</span>' +
+        '<span class="touch"><span class="ripple"></span>' + finger + '</span></div>';
+      var text = tapMode ? 'Tap the side of the board you want the snake to turn to.'
+        : settings.controls === 'buttons' ? 'Drag your finger on the board to steer, or use the arrow buttons.'
+        : 'Drag your finger on the board to steer the snake.';
+      h = '<div class="card tour"><h2>How to play</h2>' + demo + '<p>' + text + '</p>' +
+        '<button class="btn primary" data-act="tourdone" type="button">Got it</button></div>';
+    } else if (kind === 'ready') {
       h = '<div class="card"><h2>Ready?</h2>' +
         '<p>Eat the apples. Grab the gold star for 5 bonus points before it fades.</p>' +
         '<button class="btn primary" data-act="play" type="button">Play</button>' +
+        (touchLike ? '<button class="link" data-act="tour" type="button">How to play</button>' : '') +
         '<p class="small">' + (touchLike ? (settings.controls === 'tap' ? 'Tap a side of the board to turn' : settings.controls === 'swipe' ? 'Swipe on the board to turn' : 'Use the arrow buttons or swipe to turn') : 'Arrow keys or WASD to steer') + '</p></div>';
     } else if (kind === 'paused') {
       h = '<div class="card"><h2>Paused</h2><div class="row">' +
@@ -644,7 +733,7 @@
     overlay.innerHTML = h;
     overlay.hidden = false;
     var primary = overlay.querySelector('.primary');
-    if (primary) { try { primary.focus({ preventScroll: true }); } catch (e) {} }
+    if (primary && !touchLike) { try { primary.focus({ preventScroll: true }); } catch (e) {} }
   }
   function hideOverlay() { overlay.hidden = true; overlay.innerHTML = ''; }
 
@@ -655,6 +744,11 @@
     ensureAudio();
     if (act === 'play') startGame();
     if (act === 'restart') { reset(); startGame(); }
+    if (act === 'tour') showOverlay('tour');
+    if (act === 'tourdone') {
+      try { localStorage.setItem('snake-tour-done', '1'); } catch (err) {}
+      showOverlay('ready');
+    }
   });
 
   /* ---------- Settings UI ---------- */
@@ -1066,6 +1160,9 @@
   if (!touchLike) document.getElementById('more').open = true;
   syncSound();
   reset();
+  var tourDone = false;
+  try { tourDone = localStorage.getItem('snake-tour-done') === '1'; } catch (e) {}
+  if (touchLike && !tourDone) showOverlay('tour');
   resize();
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   else window.addEventListener('resize', resize);
