@@ -1,0 +1,3186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1622">
+<title>Turf Cricket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B1622;
+    --panel: #12233A;
+    --line: #22405F;
+    --text: #EAF2F8;
+    --muted: #8EA6BC;
+    --led: #FFC94D;
+    --four: #45C8FF;
+    --out: #FF5A67;
+    --focus: #FFC94D;
+    --num: "Teko", "Arial Narrow", Impact, sans-serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; overscroll-behavior: none; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    display: flex;
+    justify-content: center;
+    padding: 14px 10px calc(24px + env(safe-area-inset-bottom, 0px));
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font-family: inherit; }
+  .app { width: min(96vw, 460px); }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; position: relative; }
+  .sheet { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(3, 7, 13, 0.72); }
+  .sheet[hidden] { display: none; }
+  .sheet-card {
+    width: min(96vw, 680px); max-height: 90vh; overflow: auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .sheet-head h2 { margin: 0; font-family: var(--num); font-size: 32px; font-weight: 600; line-height: 1; }
+  .sc-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sc-tabs button { flex: 1; min-width: 140px; text-align: left; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: #0A1826; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .sc-tabs button b { display: block; font-family: var(--num); font-size: 24px; font-weight: 500; color: var(--text); line-height: 1.05; }
+  .sc-tabs button[aria-selected="true"] { border-color: var(--led); color: var(--text); }
+  .sc-tabs button[aria-selected="true"] b { color: var(--led); }
+  .sct { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .sct th { font-weight: 600; font-size: 11px; color: var(--muted); text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .sct th:first-child { text-align: left; }
+  .sct td { padding: 6px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--num); font-size: 19px; white-space: nowrap; vertical-align: middle; }
+  .sct td.nm { text-align: left; font-family: var(--sans); font-size: 14px; white-space: normal; }
+  .sct td.nm .who { display: flex; align-items: center; gap: 8px; }
+  .sct td.nm small { display: block; font-size: 12px; color: var(--muted); }
+  .sct td.nm small.live { color: var(--led); }
+  .sct td b.r { color: var(--led); font-weight: 500; }
+  .sct tr.on td.nm { box-shadow: inset 3px 0 0 var(--led); }
+  .sc-sec { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .sc-acts { display: flex; align-items: center; gap: 4px; }
+  .sc-acts .link { font-size: 12px; color: var(--muted); padding: 4px 6px; white-space: nowrap; }
+  .sc-det { border: 1px solid var(--line); border-radius: 12px; margin-top: 10px; background: rgba(10, 24, 38, 0.55); }
+  .sc-det summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; border-radius: 12px; }
+  .sc-det summary::-webkit-details-marker { display: none; }
+  .sc-det summary:hover { background: rgba(255, 255, 255, 0.03); }
+  .sc-det summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .sc-det .st { font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .sc-det .ss { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-det .chev { width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0; transition: transform 0.2s; flex: none; }
+  .sc-det[open] .chev { transform: rotate(-135deg); margin-top: 4px; }
+  .sc-det .sc-in { padding: 0 12px 10px; }
+  .fowl { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .fowl li { font-size: 13px; padding: 4px 8px; border-radius: 8px; background: #0A1826; border: 1px solid var(--line); }
+  .fowl li b { font-family: var(--num); font-size: 17px; font-weight: 500; color: var(--led); }
+  .fowl li span { color: var(--muted); font-size: 12px; }
+  @media (prefers-reduced-motion: reduce) { .sc-det .chev { transition: none; } }
+  .pst td.pb { width: 30%; }
+  .pst td.pb .pbar { width: 100%; }
+  .sc-line { margin: 6px 0 0; font-size: 13px; color: var(--text); line-height: 1.5; }
+  .sc-line span { color: var(--muted); }
+  .fstip {
+    position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20;
+    transform: translateX(-50%); width: max-content; max-width: min(94vw, 620px);
+    display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px;
+    background: rgba(18, 35, 58, 0.97); border: 1px solid var(--led); border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); animation: tipIn 0.4s ease-out;
+  }
+  .fstip[hidden] { display: none; }
+  .fstip p { margin: 0; font-size: 14px; line-height: 1.35; }
+  .fstip .btn { min-height: 38px; padding: 6px 16px; font-size: 14px; }
+  .fstip .link { white-space: nowrap; }
+  .fs-ic { color: var(--led); font-size: 20px; line-height: 1; }
+  .fs-x { background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; }
+  .fs-x:hover { color: var(--text); }
+  @keyframes tipIn { from { transform: translate(-50%, 20px); opacity: 0; } }
+  @media (max-width: 520px) {
+    .fstip { flex-wrap: wrap; justify-content: center; text-align: center; }
+    .fstip p { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fstip { animation: none; } }
+  .viewpop {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: min(94vw, 360px);
+    display: flex; flex-direction: column; gap: 12px; padding: 14px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  }
+  .viewpop[hidden] { display: none; }
+  .vp-row { display: flex; flex-direction: column; gap: 6px; }
+  .vp-row .seg { display: flex; }
+  .vp-row .seg button { flex: 1; min-width: 0; padding: 6px 6px; font-size: 12.5px; }
+  .zoom { display: flex; align-items: center; gap: 8px; }
+  .zoom .zb { width: 42px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: #0A1826; color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+  .zoom span { min-width: 56px; text-align: center; font-family: var(--num); font-size: 24px; }
+  .vp-tip { margin: 0; font-size: 12px; color: var(--muted); }
+  .chip[aria-expanded="true"] { background: var(--led); color: #2A1E00; border-color: var(--led); }
+  @media (max-width: 520px) {
+    #fsBtn, #soundBtn { display: none; }
+    .brand { font-size: 22px; white-space: nowrap; }
+    .actions { gap: 5px; }
+    .actions .chip { padding: 5px 9px; font-size: 12px; min-height: 34px; }
+  }
+  .batters { cursor: pointer; }
+  @media (max-width: 400px) {
+    .brand { font-size: 18px; margin-right: 6px; }
+    .actions .chip { padding: 5px 7px; font-size: 11.5px; }
+  }
+  @media (max-width: 759px), (max-aspect-ratio: 1/1) {
+    body.compact .batters, body.compact .balls { display: none; }
+  }
+  @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+    body.compact .layout { grid-template-columns: minmax(0, 1fr) 320px; }
+    body.compact .batters { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    body.compact .comm { display: none; }
+    body.compact .stage { max-width: calc((100vh - 86px) * 2.1); }
+  }
+  .brand { font-family: var(--num); font-size: 32px; line-height: 1; letter-spacing: 1px; font-weight: 600; }
+  .brand span { color: var(--led); }
+  .actions { display: flex; gap: 8px; }
+  .chip {
+    font-size: 13px; font-weight: 600; min-height: 36px; padding: 6px 14px;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .chip.off { color: var(--muted); }
+
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+  .sc { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; }
+  .lab { font-size: 12px; color: var(--muted); }
+  .big { font-family: var(--num); font-size: 40px; line-height: 0.95; color: var(--led); font-weight: 600; }
+  .need { font-family: var(--num); font-size: 28px; line-height: 1.1; color: var(--text); font-weight: 500; }
+  .sub { font-size: 12px; color: var(--muted); }
+
+  .batters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+  .bt { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; min-width: 0; }
+  .bt.on { border-color: var(--led); }
+  .ps { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 10px; background: rgba(18, 35, 58, 0.6); border: 1px dashed var(--line); min-width: 0; }
+  .ps-l { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .ps-end { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .ps-end b { font-family: var(--num); font-size: 18px; font-weight: 500; }
+  .ps-end.a b { color: var(--led); }
+  .ps-end.b b { color: var(--four); }
+  .plist { display: flex; flex-direction: column; }
+  .prow { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(110px, 1.5fr) minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .prow:last-child { border-bottom: 0; }
+  .pw { font-size: 12px; color: var(--muted); }
+  .pside { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pside.r { justify-content: flex-end; text-align: right; }
+  .pside > span { display: flex; flex-direction: column; min-width: 0; }
+  .pside b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pside small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .pside em { font-style: normal; font-family: var(--num); font-size: 18px; }
+  .pside.l em { color: var(--led); }
+  .pside.r em { color: var(--four); }
+  .pmid { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .pmid .pbar { flex: none; align-self: stretch; width: auto; height: 10px; }
+  .ptot { font-family: var(--num); font-size: 22px; line-height: 1; }
+  .ptot small { font-family: var(--sans); font-size: 12px; color: var(--muted); }
+  .pmid small.live { font-size: 11px; color: var(--led); }
+  @media (max-width: 480px) {
+    .prow { grid-template-columns: 28px minmax(0, 1fr) minmax(70px, 1fr) minmax(0, 1fr); gap: 6px; }
+    .pside .pt { display: none; }
+  }
+  .ps-l b { font-family: var(--num); font-size: 20px; font-weight: 500; color: var(--text); }
+  .ps small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .ps-r { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pbar { display: flex; height: 8px; min-width: 50px; border-radius: 999px; background: #1E3450; border: 1px solid #2C4C6E; overflow: hidden; box-sizing: content-box; }
+  .ps .pbar { flex: 1 1 auto; }
+  .pbar i { display: block; flex: none; height: 100%; background: var(--led); }
+  .pbar i.b { background: var(--four); }
+  .pbar i.x { background: var(--muted); }
+  .bt .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .pt { width: 30px; height: 30px; border-radius: 50%; flex: none; border: 1px solid var(--line); }
+  .pt-lg { width: 56px; height: 56px; border-radius: 12px; flex: none; border: 1.5px solid var(--led); }
+  .pt-xl { width: 72px; height: 72px; border-radius: 14px; flex: none; border: 2px solid var(--led); }
+  .walkin {
+    position: absolute; left: 10px; bottom: 10px; z-index: 1; display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(11, 22, 34, 0.9); border: 1px solid var(--line);
+  }
+  .walkin[hidden] { display: none; }
+  .walkin.show { animation: slidein 0.35s ease-out; }
+  @keyframes slidein { from { transform: translateY(20px); opacity: 0; } }
+  .walkin small { display: block; font-size: 11px; color: var(--muted); }
+  .walkin b { font-family: var(--num); font-size: 24px; font-weight: 500; line-height: 1; }
+  .walkin b span { color: var(--led); }
+  .card h2.win { color: var(--led); }
+  .card h2.loss { color: var(--text); }
+  .quip { font-style: italic; color: var(--muted) !important; max-width: 280px; }
+  .celeb {
+    --cc: #FFC94D;
+    position: absolute; left: 50%; top: 9%; z-index: 1; transform: translateX(-50%);
+    width: max-content; max-width: 92%; display: flex; align-items: center; gap: 12px; text-align: center;
+    padding: 12px 18px; border-radius: 18px; background: rgba(8, 14, 24, 0.9); border: 2px solid var(--cc);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.25), 0 0 28px color-mix(in srgb, var(--cc) 45%, transparent);
+    pointer-events: none;
+  }
+  .celeb[hidden] { display: none; }
+  .celeb.ms { text-align: left; }
+  .celeb.show { animation: celebIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  @keyframes celebIn { from { transform: translateX(-50%) scale(0.4); opacity: 0; } }
+  .celeb h3 { margin: 0; font-family: var(--num); font-size: 44px; line-height: 0.95; font-weight: 600; color: var(--cc); letter-spacing: 0.5px; }
+  .celeb p { margin: 4px 0 0; font-size: 14px; color: var(--text); }
+  .celeb p.d { font-size: 12px; color: var(--muted); }
+  .ms-b { display: inline-block; font-family: var(--num); font-size: 15px; line-height: 1; padding: 3px 6px 1px; border-radius: 6px; background: var(--led); color: #2A1E00; margin-left: 4px; }
+  .potm { display: flex; align-items: center; gap: 12px; text-align: left; background: #0A1826; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; width: 100%; }
+  .potm small { display: block; font-size: 11px; color: var(--muted); }
+  .potm b { display: block; font-family: var(--num); font-size: 24px; font-weight: 500; line-height: 1.1; }
+  .potm span { font-size: 13px; color: var(--led); }
+  .bcard td.pc { width: 38px; padding-right: 0; }
+  .bt .bn { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bt .bn small { color: var(--muted); font-weight: 400; }
+  .bt .bs { font-family: var(--num); font-size: 22px; line-height: 1; padding-top: 3px; white-space: nowrap; }
+  .bt .bs small { font-size: 16px; color: var(--muted); }
+  .bt .mark { color: var(--led); }
+  .bcard { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+  .bcard td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .bcard td:last-child { text-align: right; font-family: var(--num); font-size: 18px; white-space: nowrap; }
+  .bcard .how { color: var(--muted); font-size: 12px; }
+  .balls { display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; min-height: 30px; }
+  .ball-chip {
+    width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-family: var(--num); font-size: 20px; line-height: 1; padding-top: 3px;
+    border: 1px solid var(--line); color: var(--text);
+  }
+  .ball-chip.empty { border-style: dashed; color: transparent; }
+  .ball-chip.r4 { background: rgba(69, 200, 255, 0.18); border-color: var(--four); color: var(--four); }
+  .ball-chip.r6 { background: rgba(255, 201, 77, 0.18); border-color: var(--led); color: var(--led); }
+  .ball-chip.rWd { font-size: 13px; color: var(--led); border-color: var(--led); }
+  .ball-chip.rW { background: rgba(255, 90, 103, 0.18); border-color: var(--out); color: var(--out); }
+
+  .stage { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #07111C; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 360 / 460; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+  .controls { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
+  .move { flex: none; display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); gap: 4px; }
+  .mv {
+    font-size: 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--text); cursor: pointer; touch-action: manipulation; padding: 0;
+  }
+  .mv:active { background: var(--line); }
+  .m-up { grid-column: 2; grid-row: 1; }
+  .m-left { grid-column: 1; grid-row: 2; }
+  .m-right { grid-column: 3; grid-row: 2; }
+  .m-down { grid-column: 2; grid-row: 3; }
+  .mv-c { grid-column: 2; grid-row: 2; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+  .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .names label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); text-align: left; }
+  .names input { font: inherit; font-size: 15px; color: var(--text); background: #0A1826; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+  .names input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .bowlpanel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .bowlpanel[hidden], .move[hidden], .hitbar[hidden] { display: none; }
+  .bp-row { display: flex; align-items: center; gap: 8px; }
+  .bp-row .gl { width: 52px; flex: none; }
+  .bp-seg { flex: 1; display: flex; }
+  .bp-seg button { flex: 1; min-width: 0; padding: 6px 4px; font-size: 12px; }
+  .meter { position: relative; height: 16px; border-radius: 999px; background: linear-gradient(90deg, #5A1E27, #6B5A1E 30%, #1E5A32 42%, #1E5A32 58%, #6B5A1E 70%, #5A1E27); border: 1px solid var(--line); }
+  .meter .zone { position: absolute; left: 40%; width: 20%; top: -3px; bottom: -3px; border: 2px solid #3FD17A; border-radius: 6px; }
+  .meter .needle { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; left: 50%; background: var(--text); border-radius: 2px; box-shadow: 0 0 6px rgba(255,255,255,0.6); }
+  .bp-go { display: flex; align-items: center; gap: 10px; }
+  .bp-note { margin: 0; flex: 1; font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .bp-go .btn { min-width: 120px; }
+  .bp-go .btn:disabled { opacity: 0.55; cursor: default; }
+  .compass { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
+  .compass span { font-size: 11px; line-height: 1.25; color: var(--muted); padding: 5px 2px; border-radius: 8px; }
+  .compass .c { color: var(--text); font-size: 13px; font-weight: 600; background: rgba(255, 201, 77, 0.12); }
+  .compass span.on { background: rgba(255, 201, 77, 0.35); color: var(--text); }
+  .hitbar {
+    flex: 1; min-width: 0; margin-top: 0; min-height: 134px; border: 1.5px dashed var(--line); border-radius: 16px;
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 12px;
+    font-size: 14px; color: var(--muted); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+  }
+  .hitbar strong { color: var(--text); font-weight: 600; font-size: 16px; }
+
+  .overlay {
+    position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+    padding: 14px; background: rgba(7, 14, 24, 0.82); overflow-y: auto; animation: fade 0.2s ease-out;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay { align-items: flex-start; }
+  .overlay > .card { margin-top: auto; margin-bottom: auto; }
+  @keyframes fade { from { opacity: 0; } }
+  .card { width: 100%; max-width: 310px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .card h2 { margin: 0; font-family: var(--num); font-size: 38px; line-height: 1; font-weight: 600; letter-spacing: 0.5px; }
+  .card p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text); }
+  .card .small { font-size: 12px; color: var(--muted); }
+  .logo { font-family: var(--num); font-size: 44px; line-height: 0.9; font-weight: 600; }
+  .logo b { color: var(--led); font-weight: 600; }
+  .score-big { font-family: var(--num); font-size: 60px; line-height: 0.9; color: var(--led); font-weight: 600; }
+  .opt { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .gl { font-size: 12px; color: var(--muted); }
+  .seg { display: inline-flex; background: #0A1826; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button {
+    font-size: 13px; font-weight: 600; min-height: 36px; min-width: 52px; padding: 6px 12px;
+    border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .seg.many button { min-width: 0; padding: 6px 9px; }
+  .seg button[aria-checked="true"] { background: var(--led); color: #2A1E00; }
+  .btn {
+    font-size: 16px; font-weight: 700; min-height: 48px; padding: 10px 28px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .btn.primary { background: var(--led); border-color: var(--led); color: #2A1E00; }
+  .btn:active, .chip:active { transform: translateY(1px); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .link { background: none; border: 0; color: var(--text); text-decoration: underline; font-size: 13px; min-height: 32px; cursor: pointer; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .stat { background: #0A1826; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+  .stat b { display: block; font-family: var(--num); font-size: 26px; line-height: 1; font-weight: 600; }
+  .stat span { font-size: 11px; color: var(--muted); }
+  .tips { text-align: left; font-size: 13px; line-height: 1.5; margin: 0; padding-left: 18px; }
+  .tips li { margin-bottom: 2px; }
+
+  .demo { position: relative; width: 210px; height: 118px; border-radius: 10px; background: #1B7439; overflow: hidden; }
+  .demo .pitch { position: absolute; left: 50%; top: 8px; width: 120px; height: 110px; transform: translateX(-50%); background: #CDAA6D; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
+  .demo .dball { position: absolute; left: 50%; top: 14px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #D7332A; animation: dball 2s linear infinite; }
+  .demo .touch { position: absolute; left: 50%; top: 86px; width: 0; height: 0; }
+  .demo .ripple { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; background: #fff; opacity: 0; animation: dtap 2s ease-out infinite; }
+  .demo .finger { position: absolute; left: -14px; top: -8px; width: 28px; height: 52px; animation: dfinger 2s ease-in-out infinite; }
+  .demo .say { position: absolute; right: 8px; top: 6px; font-family: var(--num); font-size: 22px; color: var(--led); opacity: 0; animation: dsay 2s linear infinite; }
+  @keyframes dball { 0% { transform: translateY(0) scale(0.5); opacity: 1; } 68% { transform: translateY(66px) scale(1.15); opacity: 1; } 72% { transform: translateY(66px) scale(1.15); opacity: 1; } 100% { transform: translateY(-20px) translateX(70px) scale(0.5); opacity: 0; } }
+  @keyframes dtap { 0%, 64% { opacity: 0; transform: scale(0.5); } 70% { opacity: 0.5; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes dfinger { 0%, 58% { transform: translateY(12px); } 68%, 76% { transform: translateY(0); } 100% { transform: translateY(12px); } }
+  @keyframes dsay { 0%, 66% { opacity: 0; } 70%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+  button:focus-visible, .hitbar:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  @media (max-width: 520px) {
+    .celeb h3 { font-size: 34px; }
+    .celeb { padding: 10px 14px; }
+    body { padding: 8px 8px calc(14px + env(safe-area-inset-bottom, 0px)); }
+    .brand { font-size: 28px; }
+    .big { font-size: 34px; }
+    .need { font-size: 24px; }
+    .sc { padding: 6px 10px; }
+    .controls { margin-top: 8px; }
+    .move { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); }
+    .hitbar { min-height: 128px; padding: 6px; }
+  }
+  /* grid areas: stacked on phones, side-by-side on wider screens */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "batters" "balls" "stage" "controls"; }
+  .board { grid-area: board; }
+  .batters { grid-area: batters; }
+  .balls { grid-area: balls; }
+  .stage { grid-area: stage; }
+  .controls { grid-area: controls; }
+  .comm { grid-area: comm; display: none; }
+  .comm h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .comm ol { list-style: none; margin: 0; padding: 0; }
+  .comm li { display: flex; gap: 8px; font-size: 13px; line-height: 1.35; padding: 5px 0; border-top: 1px solid var(--line); }
+  .comm li:first-child { border-top: 0; }
+  .comm .o { font-family: var(--num); font-size: 17px; color: var(--muted); min-width: 28px; }
+  .comm .w { color: var(--out); }
+  .comm .b4 { color: var(--four); }
+  .comm .b6 { color: var(--led); }
+  .comm .empty { color: var(--muted); font-size: 13px; }
+  /* wide screens: the field grows to fill the space (it widens into landscape), side panel on the right */
+  @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+    body { padding: 10px 18px 12px; align-items: flex-start; }
+    .app { width: min(98vw, 1900px); }
+    .bar { margin-bottom: 10px; }
+    .layout {
+      grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 460px);
+      grid-template-rows: auto auto auto 1fr auto;
+      grid-template-areas: "stage board" "stage batters" "stage balls" "stage comm" "stage controls";
+      column-gap: 18px;
+      align-items: start;
+    }
+    .stage {
+      width: 100%;
+      height: calc(100vh - 86px);
+      max-width: calc((100vh - 86px) * 1.8);
+      justify-self: center;
+    }
+    .stage canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+    .controls { margin-top: 10px; align-self: end; }
+    .comm { display: block; align-self: stretch; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .balls { justify-content: flex-start; }
+    .hitbar { min-height: 140px; }
+    .card { max-width: 360px; }
+  }
+  @supports (height: 100dvh) {
+    @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+      .stage { height: calc(100dvh - 86px); max-width: calc((100dvh - 86px) * 1.8); }
+    }
+  }
+  /* big monitors: larger scoreboard and controls */
+  @media (min-width: 1500px) and (min-aspect-ratio: 1/1) {
+    .brand { font-size: 38px; }
+    .big { font-size: 52px; }
+    .need { font-size: 34px; }
+    .lab, .sub { font-size: 13px; }
+    .bt .bn { font-size: 15px; }
+    .bt .bs { font-size: 26px; }
+    .pt { width: 36px; height: 36px; }
+    .ball-chip { width: 36px; height: 36px; font-size: 22px; }
+    .comm li { font-size: 14px; }
+    .compass span { font-size: 12.5px; }
+    .compass .c { font-size: 14px; }
+    .move { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); }
+    .celeb h3 { font-size: 56px; }
+    .walkin b { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .walkin.show, .celeb.show { animation: none; }
+    .overlay, .demo .dball, .demo .ripple, .demo .finger, .demo .say { animation: none; }
+    .demo .say { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="bar">
+    <div class="brand">Turf <span>Cricket</span></div>
+    <div class="actions">
+      <button class="chip" id="scBtn" type="button">Scorecard</button>
+      <button class="chip" id="viewBtn" type="button" aria-expanded="false" aria-controls="viewpop">View</button>
+      <button class="chip" id="fsBtn" type="button" hidden>Full screen</button>
+      <button class="chip" id="pauseBtn" type="button">Pause</button>
+      <button class="chip" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="viewpop" id="viewpop" hidden role="dialog" aria-label="View options">
+      <div class="vp-row"><span class="gl">Scene</span>
+        <div class="seg" role="radiogroup" aria-label="Scene">
+          <button type="button" role="radio" data-vk="theme" data-vv="night">Night</button>
+          <button type="button" role="radio" data-vk="theme" data-vv="day">Day</button>
+          <button type="button" role="radio" data-vk="theme" data-vv="mist">Mist</button>
+          <button type="button" role="radio" data-vk="theme" data-vv="snow">Snow</button>
+        </div>
+      </div>
+      <div class="vp-row"><span class="gl">Camera zoom</span>
+        <div class="zoom">
+          <button type="button" class="zb" data-zoom="-1" aria-label="Zoom out">&minus;</button>
+          <span id="zoomVal">100%</span>
+          <button type="button" class="zb" data-zoom="1" aria-label="Zoom in">+</button>
+          <button type="button" class="link" data-zoom="0">Reset</button>
+        </div>
+      </div>
+      <div class="vp-row"><span class="gl">Layout</span>
+        <div class="seg" role="radiogroup" aria-label="Layout">
+          <button type="button" role="radio" data-vk="panel" data-vv="full">Full details</button>
+          <button type="button" role="radio" data-vk="panel" data-vv="compact">Compact, bigger field</button>
+        </div>
+      </div>
+      <div class="vp-row"><span class="gl">Sound</span>
+        <div class="seg" role="radiogroup" aria-label="Sound">
+          <button type="button" role="radio" data-vk="sound" data-vv="on">On</button>
+          <button type="button" role="radio" data-vk="sound" data-vv="off">Off</button>
+        </div>
+      </div>
+      <button class="btn" id="fsBtn2" type="button" hidden>Full screen</button>
+      <p class="small vp-tip" id="vpTip"></p>
+    </div>
+  </header>
+
+  <div class="layout">
+  <section class="board" aria-label="Scoreboard">
+    <div class="sc">
+      <span class="lab" id="runsLab">You</span>
+      <span class="big" id="runs">0/0</span>
+      <span class="sub" id="overs">0.0 of 2 overs</span>
+    </div>
+    <div class="sc">
+      <span class="lab" id="tgtLab">Target</span>
+      <span class="need" id="need">-</span>
+      <span class="sub" id="wkts">Wickets left 3</span>
+    </div>
+  </section>
+
+  <section class="batters" id="batters" aria-label="Batters at the crease"></section>
+
+  <div class="balls" id="balls" aria-label="This over"></div>
+
+  <section class="comm" id="comm" aria-label="Commentary"></section>
+
+  <div class="stage">
+    <canvas id="cv" width="360" height="460" role="img" aria-label="Turf cricket ground seen from behind the batter"></canvas>
+    <div class="walkin" id="walkin" hidden aria-live="polite"></div>
+    <div class="celeb" id="celeb" hidden></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <div class="controls">
+    <div class="move" role="group" aria-label="Move the batter">
+      <button type="button" class="mv m-up" data-mv="0,1" aria-label="Step forward">&#9650;</button>
+      <button type="button" class="mv m-left" data-mv="-1,0" aria-label="Move left">&#9664;</button>
+      <span class="mv-c" id="mvLabel">Move</span>
+      <button type="button" class="mv m-right" data-mv="1,0" aria-label="Move right">&#9654;</button>
+      <button type="button" class="mv m-down" data-mv="0,-1" aria-label="Step back">&#9660;</button>
+    </div>
+    <div class="hitbar" id="hitbar"></div>
+    <div class="bowlpanel" id="bowlpanel" hidden>
+      <div class="bp-row"><span class="gl">Delivery</span>
+        <div class="seg bp-seg" role="radiogroup" aria-label="Delivery">
+          <button type="button" role="radio" data-btype="good">Good</button>
+          <button type="button" role="radio" data-btype="full">Full</button>
+          <button type="button" role="radio" data-btype="yorker">Yorker</button>
+          <button type="button" role="radio" data-btype="bouncer">Bouncer</button>
+          <button type="button" role="radio" data-btype="spin">Spin</button>
+        </div>
+      </div>
+      <div class="bp-row"><span class="gl">Line</span>
+        <div class="seg bp-seg" role="radiogroup" aria-label="Line">
+          <button type="button" role="radio" data-bline="-1">Leg</button>
+          <button type="button" role="radio" data-bline="0">Stumps</button>
+          <button type="button" role="radio" data-bline="1">Off</button>
+        </div>
+      </div>
+      <p class="bp-note" id="bp2" hidden></p>
+      <div class="meter" aria-hidden="true"><div class="zone"></div><div class="needle" id="needle"></div></div>
+      <div class="bp-go">
+        <p class="bp-note" id="bpNote" aria-live="polite"></p>
+        <button class="btn primary" id="bowlBtn" type="button">Bowl</button>
+      </div>
+    </div>
+  </div>
+  </div>
+  <p class="sr-only" id="live" aria-live="polite" aria-atomic="true"></p>
+  <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="scTitle">
+    <div class="sheet-card" id="sheetCard"></div>
+  </div>
+  <div class="fstip" id="fstip" role="note" hidden>
+    <span class="fs-ic" aria-hidden="true">&#x26F6;</span>
+    <p><b>Tip:</b> play in full screen for the best experience.</p>
+    <button class="btn primary" id="fsTipGo" type="button">Full screen</button>
+    <button class="link" id="fsTipLater" type="button">Not now</button>
+    <button class="fs-x" id="fsTipNever" type="button" aria-label="Don't show this tip again" title="Don't show again">&times;</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Setup ================= */
+  var LW = 360, LH = 460, CX = 180;   // LW and CX widen on landscape screens
+  var PB = 0.7099, PA = 342.3, PY0 = -82.2;   // perspective constants
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var overlay = document.getElementById('overlay');
+  var hitbar = document.getElementById('hitbar');
+  var pauseBtn = document.getElementById('pauseBtn');
+  var soundBtn = document.getElementById('soundBtn');
+  var liveEl = document.getElementById('live');
+  var S = 1;
+  var touchLike = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var C = {
+    sky: '#07111C', turf: '#1B7439', turf2: '#1F8342', pitch: '#CDAA6D', pitchWear: '#BE9A5E',
+    crease: 'rgba(255,255,255,0.85)', jersey: '#1F5FD6', opp: '#E8833A', oppDark: '#B85E1E', skin: '#D9A77E',
+    ball: '#D7332A', net: 'rgba(210,228,240,0.2)', netFill: 'rgba(210,228,240,0.05)',
+    text: '#EAF2F8', muted: '#8EA6BC', led: '#FFC94D', four: '#45C8FF', out: '#FF5A67'
+  };
+
+  // scene looks: time of day and weather
+  var THEMES = {
+    night: { sky: ['#040D16', '#0B1B2A'], outer: '#0E2A1A', turf: '#1B7439', turf2: '#1F8342', pitch: '#CDAA6D', wear: '#BE9A5E',
+      lights: true, glowA: 0.55, tower: '#2A3A4C', net: 'rgba(210,228,240,0.2)', netTop: 'rgba(210,228,240,0.45)', netFill: 'rgba(210,228,240,0.05)',
+      rim: 'rgba(255,227,163,0.85)', label: 'rgba(234,242,248,0.78)', fog: null },
+    day: { sky: ['#4FA3E3', '#CFE8F8'], outer: '#2E7A3C', turf: '#3A9A4B', turf2: '#43A653', pitch: '#D9B677', wear: '#C8A163',
+      lights: false, sun: true, tower: '#6B7C8C', net: 'rgba(35,50,65,0.28)', netTop: 'rgba(35,50,65,0.5)', netFill: 'rgba(255,255,255,0.07)',
+      rim: 'rgba(255,255,255,0.75)', label: 'rgba(10,28,46,0.82)', fog: null },
+    mist: { sky: ['#72808B', '#C7CFD4'], outer: '#35633F', turf: '#3F7E4C', turf2: '#468855', pitch: '#C9AE7E', wear: '#B89E70',
+      lights: true, glowA: 0.3, tower: '#5A6772', net: 'rgba(235,240,244,0.24)', netTop: 'rgba(235,240,244,0.42)', netFill: 'rgba(235,240,244,0.05)',
+      rim: 'rgba(255,255,255,0.45)', label: 'rgba(16,26,36,0.78)', fog: '206,214,219', fogA: 0.8 },
+    snow: { sky: ['#243347', '#7E92A9'], outer: '#CBD6E0', turf: '#5C8C6A', turf2: '#689876', pitch: '#D6C8A8', wear: '#C4B592',
+      lights: true, glowA: 0.5, tower: '#3C4A5C', net: 'rgba(235,242,248,0.3)', netTop: 'rgba(235,242,248,0.55)', netFill: 'rgba(235,242,248,0.06)',
+      rim: 'rgba(215,232,255,0.85)', label: 'rgba(234,242,248,0.88)', fog: '222,232,242', fogA: 0.35, snow: true }
+  };
+  var TH = THEMES.night;
+  var SNOW = [];
+
+  var DIFF = {
+    easy:   { dur: 1250, win: [55, 105, 150], cf: 0.7, run: 1000, cpu: [0.10, 0.30, 0.27, 0.13, 0.12, 0.08],
+              mix: { good: 0.40, full: 0.30, yorker: 0.05, bouncer: 0.10, spin: 0.15 } },
+    medium: { dur: 1050, win: [42, 85, 130],  cf: 1.0, run: 900,  cpu: [0.08, 0.28, 0.26, 0.14, 0.14, 0.10],
+              mix: { good: 0.30, full: 0.25, yorker: 0.15, bouncer: 0.15, spin: 0.15 } },
+    hard:   { dur: 880,  win: [32, 68, 108],  cf: 1.2, run: 820,  cpu: [0.07, 0.22, 0.25, 0.15, 0.17, 0.14],
+              mix: { good: 0.22, full: 0.20, yorker: 0.22, bouncer: 0.20, spin: 0.16 } }
+  };
+  var TYPES = {
+    good:    { name: 'Good length', tb: 0.58, hb: 30, durMul: 1,    winMul: 1,    drift: 0,  kmh: [124, 138] },
+    full:    { name: 'Full',        tb: 0.74, hb: 18, durMul: 1,    winMul: 0.95, drift: 0,  kmh: [126, 140] },
+    yorker:  { name: 'Yorker',      tb: 0.93, hb: 3,  durMul: 0.95, winMul: 0.75, drift: 0,  kmh: [132, 146] },
+    bouncer: { name: 'Bouncer',     tb: 0.38, hb: 70, durMul: 0.95, winMul: 0.9,  drift: 0,  kmh: [134, 148] },
+    spin:    { name: 'Spin',        tb: 0.64, hb: 26, durMul: 1.35, winMul: 1,    drift: 14, kmh: [78, 92] }
+  };
+  var FIELD = [
+    { d: 1.42, u: 160 }, { d: 1.35, u: -170 }, { d: 0.72, u: 210 },
+    { d: 0.78, u: -205 }, { d: 1.52, u: 10 }, { d: 0.3, u: -225 }
+  ];
+
+  var settings = { overs: 2, diff: 'medium', sound: true, players: 6, mode: 'full', p1: 'Player 1', p2: 'Player 2', theme: 'night', zoom: 1, panel: 'full' };
+  var stats = { played: 0, won: 0, best: {} };
+  try {
+    var sv = JSON.parse(localStorage.getItem('turf-settings') || 'null');
+    if (sv) {
+      if ([1, 2, 3, 5, 6, 10, 20].indexOf(sv.overs) >= 0) settings.overs = sv.overs;
+      if (DIFF[sv.diff]) settings.diff = sv.diff;
+      if (sv.players === 5 || sv.players === 6 || sv.players === 8) settings.players = sv.players;
+      if (sv.mode === 'full' || sv.mode === 'chase' || sv.mode === '2p') settings.mode = sv.mode;
+      if (['night', 'day', 'mist', 'snow'].indexOf(sv.theme) >= 0) settings.theme = sv.theme;
+      if (typeof sv.zoom === 'number' && sv.zoom >= 0.8 && sv.zoom <= 1.4) settings.zoom = sv.zoom;
+      if (sv.panel === 'full' || sv.panel === 'compact') settings.panel = sv.panel;
+      if (typeof sv.p1 === 'string' && sv.p1.trim()) settings.p1 = sv.p1.slice(0, 14);
+      if (typeof sv.p2 === 'string' && sv.p2.trim()) settings.p2 = sv.p2.slice(0, 14);
+      if (typeof sv.sound === 'boolean') settings.sound = sv.sound;
+    }
+    var st = JSON.parse(localStorage.getItem('turf-stats') || 'null');
+    if (st && typeof st.played === 'number') stats = st;
+  } catch (e) {}
+  function save() {
+    try {
+      localStorage.setItem('turf-settings', JSON.stringify(settings));
+      localStorage.setItem('turf-stats', JSON.stringify(stats));
+    } catch (e) {}
+  }
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function pickWeighted(obj) {
+    var r = Math.random(), acc = 0, last;
+    for (var k in obj) { acc += obj[k]; last = k; if (r < acc) return k; }
+    return last;
+  }
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = clamp(Math.round(((n >> 16) & 255) * f), 0, 255);
+    var g = clamp(Math.round(((n >> 8) & 255) * f), 0, 255);
+    var b = clamp(Math.round((n & 255) * f), 0, 255);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function proj(d, u, h) {
+    var s = PB / (d + PB);
+    return { x: CX + u * s, y: PY0 + PA / (d + PB) - (h || 0) * s, s: s };
+  }
+
+  /* ================= Portraits ================= */
+  var portraitCache = {};
+  function P(d) { return new Path2D(d); }
+  function drawPortraitArt(x, look, num, team) {
+    var kit = KIT[team || 'you'];
+    var skin = look.skin, skinD = shade(skin, 0.8), skinL = shade(skin, 1.1), hc = look.hc;
+    x.fillStyle = '#0F2233'; x.fillRect(30, 150, 180, 180);
+    x.fillStyle = 'rgba(255,242,204,0.12)'; x.beginPath(); x.arc(196, 168, 50, 0, Math.PI * 2); x.fill();
+    x.fillStyle = kit.jersey; x.fill(P('M40 360 L46 318 Q52 292 86 284 L154 284 Q188 292 194 318 L200 360 Z'));
+    x.fillStyle = kit.dark; x.fill(P('M150 286 Q186 294 193 318 L200 360 L158 360 Q160 320 150 286 Z'));
+    x.fillStyle = kit.light; x.fill(P('M52 306 Q60 292 84 288 Q70 296 64 312 Z'));
+    x.fillStyle = 'rgba(255,255,255,0.9)'; x.font = '600 26px Teko, "Arial Narrow", Impact, sans-serif';
+    x.textAlign = 'center'; x.fillText(String(num), 158, 326);
+    x.fillStyle = skin; x.fillRect(104, 246, 32, 44);
+    x.fillStyle = skinD; x.fillRect(124, 246, 12, 42);
+    x.fillStyle = '#F4F6F8'; x.fill(P('M100 284 L120 306 L140 284 L132 284 L120 298 L108 284 Z'));
+    x.fillStyle = skin; x.beginPath(); x.ellipse(86, 224, 6, 10, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = skinD; x.beginPath(); x.ellipse(154, 224, 6, 10, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = skin; x.beginPath(); x.ellipse(120, 218, 34, 42, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = skinD; x.fill(P('M128 177 Q156 186 154 220 Q152 252 124 260 Q140 236 138 214 Q136 192 128 177 Z'));
+    x.fillStyle = skinL; x.beginPath(); x.ellipse(103, 228, 8, 5, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(108, 192, 10, 4, 0, 0, Math.PI * 2); x.fill();
+    var short = 'M84 206 Q80 170 110 164 Q140 158 156 180 Q160 192 156 208 Q150 190 138 186 Q118 180 100 188 Q88 194 84 206 Z';
+    x.fillStyle = hc;
+    if (look.hair === 'curly') {
+      for (var a = 190; a <= 350; a += 16) {
+        var r = a * Math.PI / 180;
+        x.beginPath(); x.arc(120 + 36 * Math.cos(r), 200 + 34 * Math.sin(r), 11, 0, Math.PI * 2); x.fill();
+      }
+      x.beginPath(); x.ellipse(120, 180, 30, 16, 0, 0, Math.PI * 2); x.fill();
+    } else if (look.hair === 'buzz') {
+      x.globalAlpha = 0.6; x.fill(P(short)); x.globalAlpha = 1;
+    } else {
+      x.fill(P(short));
+      if (look.hair === 'side') x.fill(P('M84 200 Q86 166 120 160 Q152 158 158 190 Q148 172 124 174 Q98 178 84 200 Z'));
+      x.strokeStyle = shade(hc, 2.2); x.lineWidth = 2; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(100, 172); x.quadraticCurveTo(118, 166, 136, 172); x.stroke();
+    }
+    x.strokeStyle = hc; x.lineWidth = 3; x.lineCap = 'round';
+    x.stroke(P('M96 204 Q104 199 113 203')); x.stroke(P('M127 203 Q136 199 144 204'));
+    x.fillStyle = '#F3EEE8'; x.fill(P('M97 214 Q105 208 113 214 Q105 218 97 214 Z')); x.fill(P('M127 214 Q135 208 143 214 Q135 218 127 214 Z'));
+    [105, 135].forEach(function (ex) {
+      x.fillStyle = look.eye || '#3B2416'; x.beginPath(); x.arc(ex, 213.5, 3.2, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#0E0907'; x.beginPath(); x.arc(ex, 213.5, 1.5, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(ex + 1, 212.4, 0.8, 0, Math.PI * 2); x.fill();
+    });
+    x.strokeStyle = '#2A1A12'; x.lineWidth = 1.3;
+    x.stroke(P('M97 214 Q105 208 113 214')); x.stroke(P('M127 214 Q135 208 143 214'));
+    x.strokeStyle = skinD; x.lineWidth = 2; x.stroke(P('M122 214 Q126 228 124 237'));
+    x.strokeStyle = shade(skin, 0.7); x.stroke(P('M112 238 Q120 243 128 238'));
+    var beard = 'M88 228 Q92 262 120 266 Q148 262 152 228 Q150 246 136 252 Q128 246 120 246 Q112 246 104 252 Q90 246 88 228 Z';
+    x.fillStyle = hc;
+    if (look.beard === 'full') { x.fill(P(beard)); x.fill(P('M108 246 Q120 240 132 246 Q120 244 108 246 Z')); }
+    else if (look.beard === 'stubble') { x.globalAlpha = 0.33; x.fill(P(beard)); x.globalAlpha = 1; }
+    else if (look.beard === 'goatee') { x.fill(P('M108 252 Q120 270 132 252 Q126 260 120 260 Q114 260 108 252 Z')); x.fill(P('M108 246 Q120 240 132 246 Q120 244 108 246 Z')); }
+    x.fillStyle = '#8E4A3A'; x.fill(P('M111 251 Q120 256 129 251 Q120 253 111 251 Z'));
+  }
+  function portraitURL(b, size) {
+    var key = b.name + ':' + (b.team || 'you') + ':' + size;
+    if (portraitCache[key]) return portraitCache[key];
+    var c = document.createElement('canvas');
+    var px = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
+    c.width = px; c.height = px;
+    var x = c.getContext('2d');
+    x.scale(px / 180, px / 180);
+    x.translate(-30, -150);
+    drawPortraitArt(x, b.look || BAT_LOOKS[0], b.num, b.team);
+    portraitCache[key] = c.toDataURL();
+    return portraitCache[key];
+  }
+  function portraitImg(b, size, cls) {
+    return '<img class="' + (cls || 'pt') + '" src="' + portraitURL(b, size) + '" width="' + size + '" height="' + size + '" alt="">';
+  }
+  function showWalkin(b, label) {
+    var w = document.getElementById('walkin');
+    w.innerHTML = portraitImg(b, 56, 'pt-lg') + '<div><small>' + label + '</small><b>' + b.name + ' <span>#' + b.num + '</span></b></div>';
+    w.hidden = false;
+    w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
+    clearTimeout(showWalkin.t);
+    showWalkin.t = setTimeout(function () { w.hidden = true; }, 2600);
+  }
+
+  /* ================= Sound ================= */
+  var ac = null, noiseBuf = null;
+  function ensureAudio() {
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        try {
+          ac = new AC();
+          noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+          var ch = noiseBuf.getChannelData(0);
+          for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+        } catch (e) { ac = null; }
+      }
+    }
+    if (ac && ac.state === 'suspended') ac.resume();
+  }
+  function tone(f, dur, type, vol, slide, wait) {
+    if (!settings.sound || !ac) return;
+    var t = ac.currentTime + (wait || 0);
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function noise(dur, vol, freq, q, wait, attack) {
+    if (!settings.sound || !ac || !noiseBuf) return;
+    var t = ac.currentTime + (wait || 0);
+    var src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noiseBuf;
+    bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (attack || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(ac.destination);
+    src.start(t); src.stop(t + dur + 0.05);
+  }
+  var sfx = {
+    hit: function (q) { noise(0.07, 0.6, 2200, 1.4); tone(q === 'perfect' ? 440 : 300, 0.1, 'triangle', 0.3, 150); },
+    edge: function () { noise(0.05, 0.35, 3200, 2); tone(700, 0.05, 'triangle', 0.12, 500); },
+    bounce: function () { noise(0.04, 0.18, 500, 1); },
+    stumps: function () { noise(0.3, 0.5, 1300, 0.9); tone(520, 0.12, 'square', 0.06, 240); },
+    cheer: function (big) { noise(big ? 1.8 : 1.2, 0.22, 900, 0.5, 0, 0.35); noise(big ? 1.6 : 1.0, 0.14, 1600, 0.6, 0.1, 0.3); },
+    out: function () { tone(440, 0.4, 'sawtooth', 0.06, 110); },
+    click: function () { tone(880, 0.05, 'square', 0.03); },
+    fanfare: function (big) {
+      [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.16, 'square', 0.05, 0, i * 0.12); });
+      tone(1046, 0.5, 'triangle', 0.07, 0, 0.48);
+      if (big) {
+        [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, 0.16, 'square', 0.05, 0, 0.8 + i * 0.12); });
+        tone(1568, 0.8, 'triangle', 0.07, 0, 1.28);
+      }
+      noise(big ? 2.6 : 1.8, 0.24, 900, 0.5, 0.1, 0.4);
+      noise(big ? 2.2 : 1.5, 0.16, 1700, 0.6, 0.2, 0.35);
+    },
+    sad: function () {
+      tone(392, 0.45, 'triangle', 0.08, 370);
+      tone(370, 0.45, 'triangle', 0.08, 349, 0.5);
+      tone(349, 0.45, 'triangle', 0.08, 330, 1.0);
+      tone(330, 1.1, 'triangle', 0.08, 290, 1.5);
+    },
+    doom: function () {
+      tone(220, 0.5, 'sawtooth', 0.08, 110);
+      tone(165, 0.7, 'sawtooth', 0.07, 70, 0.35);
+      noise(2.0, 0.26, 800, 0.5, 0.3, 0.4);
+    }
+  };
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  /* ================= Game state ================= */
+  var clock = 0, lastReal = 0, paused = false, frameDt = 16;
+  var FX = [];
+  var G = {
+    inMatch: false, phase: 'idle', target: 0, overs: 2, maxW: 3,
+    runs: 0, wkts: 0, balls: 0, fours: 0, sixes: 0, perfects: 0, thisOver: [],
+    del: null, swing: null, flight: null, callout: null, stumpsT: -1, runStart: 0, afterUntil: 0,
+    ended: false, result: '', cpu: null, fielders: [],
+    bat: { u: -16, d: 0.08, tu: -16, td: 0.08 },
+    batTeam: 'you', batterHuman: true, bowlerHuman: false, twoP: false, bowl: null, first: null, bchoice: { type: 'good', line: 0 }, meter: null, overResetAt: 0,
+    label: '', hint: '', hintUntil: 0, dimT: -1e9, finaleDone: false, endLine: null, celebs: [], celebrate: null, fwQueue: [], flashT: -1e9, shakeT: -1e9
+  };
+
+  function nowClock(e) {
+    var real = performance.now();
+    var ts = e && e.timeStamp && e.timeStamp > 1000 && e.timeStamp <= real + 5 ? e.timeStamp : real;
+    return clock + (paused ? 0 : clamp(ts - lastReal, 0, 60));
+  }
+
+  /* ================= Celebration effects ================= */
+  var PARTY = ['#FFC94D', '#45C8FF', '#FF5A67', '#3FD17A', '#FFFFFF', '#B58CFF'];
+  function fxCount(n) { return reduceMotion ? Math.ceil(n / 5) : n; }
+  function confetti(n) {
+    n = fxCount(n);
+    for (var i = 0; i < n; i++) {
+      var life = rand(1800, 2800);
+      FX.push({ kind: 'rect', x: rand(0, LW), y: rand(-60, 0), vx: rand(-40, 40), vy: rand(60, 170), g: 30,
+        rot: rand(0, 6), vr: rand(-8, 8), w: rand(4, 7), h: rand(2.5, 4), color: PARTY[i % PARTY.length], life: life, max: life });
+    }
+  }
+  function burst(x, y, n, colors, spMin, spMax, life, g) {
+    n = fxCount(n);
+    for (var i = 0; i < n; i++) {
+      var a = rand(0, Math.PI * 2), sp = rand(spMin, spMax), l = rand(life * 0.7, life);
+      FX.push({ kind: 'dot', x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: g, r: rand(1.4, 2.6),
+        color: colors[i % colors.length], life: l, max: l });
+    }
+  }
+  function fireworks(count, delayStep) {
+    for (var i = 0; i < count; i++) {
+      G.fwQueue.push({ t: clock + i * (delayStep || 320), x: rand(LW * 0.2, LW * 0.8), y: rand(40, 150) });
+    }
+  }
+  function updateFX(dt) {
+    var s = dt / 1000;
+    for (var i = FX.length - 1; i >= 0; i--) {
+      var p = FX[i];
+      p.life -= dt;
+      if (p.life <= 0) { FX.splice(i, 1); continue; }
+      p.vy += p.g * s;
+      p.x += p.vx * s;
+      p.y += p.vy * s;
+      if (p.kind === 'rect') { p.rot += p.vr * s; p.vx *= 0.99; }
+      else { p.vx *= 0.97; p.vy *= 0.97; }
+    }
+    for (var j = G.fwQueue.length - 1; j >= 0; j--) {
+      var f = G.fwQueue[j];
+      if (clock >= f.t) {
+        var c = PARTY[Math.floor(rand(0, PARTY.length))];
+        burst(f.x, f.y, 46, [c, '#FFFFFF', c], 70, 150, 1200, 55);
+        tone(rand(180, 260), 0.25, 'triangle', 0.05, 60);
+        noise(0.35, 0.18, 1500, 0.8);
+        G.fwQueue.splice(j, 1);
+      }
+    }
+  }
+  function drawFX() {
+    for (var i = 0; i < FX.length; i++) {
+      var p = FX[i];
+      ctx.globalAlpha = clamp(p.life / p.max * 1.4, 0, 1);
+      ctx.fillStyle = p.color;
+      if (p.kind === 'rect') {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.rot * 1.7)) + 0.6);
+        ctx.restore();
+      } else {
+        circle(p.x, p.y, p.r);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ================= Celebrations: hat-tricks and milestones ================= */
+  function startCeleb(c) {
+    var el = document.getElementById('celeb');
+    el.style.setProperty('--cc', c.color);
+    el.innerHTML = (c.bat ? portraitImg(c.bat, 72, 'pt-xl') : '') +
+      '<div><h3>' + c.title + '</h3><p>' + c.sub + '</p>' + (c.detail ? '<p class="d">' + c.detail + '</p>' : '') + '</div>';
+    el.className = 'celeb' + (c.bat ? ' ms' : '');
+    el.hidden = false;
+    void el.offsetWidth;
+    el.classList.add('show');
+    if (c.fx === 'confetti') confetti(150);
+    if (c.fx === 'fireworks') { fireworks(6); confetti(60); }
+    if (c.fx === 'century') { fireworks(9, 260); confetti(220); }
+    if (c.fx === 'sparks') {
+      burst(LW / 2, 170, 70, ['#FF5A67', '#FF9A3D', '#FFFFFF'], 90, 220, 1100, 80);
+      G.flashT = clock;
+      G.shakeT = clock;
+    }
+    if (c.fx === 'gloom') { sfx.sad(); G.dimT = clock; }
+    else if (c.fx === 'sparks') sfx.doom();
+    else sfx.fanfare(c.fx === 'century');
+    buzz(c.fx === 'sparks' ? [80, 60, 80, 60, 120] : [30, 50, 30, 50, 60]);
+    G.celebrate = { who: c.who, id: c.id, until: c.end, finale: !!c.finale };
+    liveEl.textContent = c.title + ' ' + c.sub;
+  }
+  function hideCeleb() {
+    var el = document.getElementById('celeb');
+    el.hidden = true;
+    el.innerHTML = '';
+  }
+
+  /* ================= Match flow ================= */
+  function simulateCpu() {
+    var p = DIFF[settings.diff].cpu.slice(), vals = ['W', 0, 1, 2, 4, 6];
+    // in longer matches batters play a steadier innings, so wickets fall at a rate that lasts the overs
+    var wCap = 0.85 * G.maxW / (G.overs * 6);
+    if (p[0] > wCap) { p[1] += p[0] - wCap; p[0] = wCap; }
+    var best = null;
+    for (var attempt = 0; attempt < 6; attempt++) {
+      var runs = 0, w = 0, balls = 0, log = [];
+      while (balls < G.overs * 6 && w < G.maxW) {
+        var r = Math.random(), acc = 0, k = 0;
+        for (k = 0; k < 6; k++) { acc += p[k]; if (r < acc) break; }
+        if (k > 5) k = 2;
+        var v = vals[k];
+        if (v === 'W') w++; else runs += v;
+        if (balls % 6 === 0) log = [];
+        log.push(String(v));
+        balls++;
+      }
+      best = { runs: runs, wkts: w, balls: balls, log: log };
+      if (runs >= G.overs * 4) break;
+    }
+    return best;
+  }
+
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // who is batting / bowling in words, for one or two players
+  function sideName(side) {
+    if (G.twoP) return esc(side === 'you' ? settings.p1 : settings.p2);
+    return side === 'you' ? 'You' : 'Computer';
+  }
+
+  function setupInnings(side, roles) {
+    G.batTeam = side;
+    G.batterHuman = roles ? roles.bat : side === 'you';
+    G.bowlerHuman = roles ? roles.bowl : side === 'cpu';
+    var sq = side === 'you' ? SQUAD : CPU_SQUAD, lk = side === 'you' ? BAT_LOOKS : CPU_LOOKS;
+    G.order = sq.slice(0, settings.players).map(function (p, i) {
+      return { name: p[0], num: p[1], runs: 0, balls: 0, fours: 0, sixes: 0, out: false, how: '', batted: false, look: lk[i], team: side };
+    });
+    G.order[0].batted = true; G.order[1].batted = true;
+    G.striker = 0; G.nonStriker = 1; G.nextIn = 2;
+    G.runs = 0; G.wkts = 0; G.balls = 0; G.fours = 0; G.sixes = 0; G.perfects = 0; G.thisOver = []; G.overResetAt = 0;
+    G.comm = [];
+    G.fow = [];
+    G.parts = [];
+    G.part = { a: 0, b: 1, runs: 0, balls: 0, ra: 0, rb: 0, ba: 0, bb: 0, wkt: 1, open: true };
+    G.fig = { balls: 0, runs: 0, wkts: 0, dots: 0, wides: 0 };
+    G.streak = { k: '', n: 0 }; G.bstreak = 0;
+    G.celebs = []; G.celebrate = null; G.fwQueue = []; FX.length = 0; hideCeleb();
+    G.ended = false; G.result = ''; G.finaleDone = false; G.endLine = null; G.dimT = -1e9;
+    if (G.bowlerHuman) G.bowl = { balls: 0, runs: 0, wkts: 0, wides: 0, dots: 0 };
+  }
+
+  function startMatch() {
+    G.overs = settings.overs;
+    G.maxW = settings.players - 1;
+    G.first = null; G.target = 0; G.bowl = null;
+    G.inMatch = true; G.phase = 'idle';
+    G.twoP = settings.mode === '2p';
+    if (G.twoP) {
+      setupInnings('you', { bat: true, bowl: true });
+      resetBall(); hud(); setControls();
+      showOverlay('twointro');
+    } else if (settings.mode === 'full') {
+      setupInnings('cpu');
+      resetBall(); hud(); setControls();
+      showOverlay('bowlintro');
+    } else {
+      G.cpu = simulateCpu();
+      G.target = G.cpu.runs + 1;
+      setupInnings('you');
+      resetBall(); hud(); setControls();
+      showOverlay('target');
+    }
+  }
+
+  function beginBowling() {
+    hideOverlay();
+    newBall();
+    showWalkin(G.order[G.striker], G.twoP ? sideName(G.batTeam) + ' opens the batting' : 'Facing your first ball');
+  }
+
+  function endFirstInnings() {
+    G.first = { runs: G.runs, wkts: G.wkts, balls: G.balls, order: G.order, bowl: G.bowl, fig: G.fig, fow: G.fow,
+      side: G.batTeam, bowlerHuman: G.bowlerHuman, twoP: G.twoP, parts: G.parts.concat(G.part ? [G.part] : []) };
+    G.cpu = { runs: G.runs, wkts: G.wkts, balls: G.balls, log: G.thisOver.slice() };
+    G.target = G.runs + 1;
+    var bowl = G.bowl;
+    if (G.twoP) {
+      setupInnings('cpu', { bat: true, bowl: true });
+    } else {
+      setupInnings('you');
+      G.bowl = bowl;
+    }
+    G.phase = 'idle';
+    resetBall(); hud(); setControls();
+    showOverlay('break');
+  }
+
+  function beginChase() {
+    hideOverlay();
+    newBall();
+    showWalkin(G.order[G.striker], G.twoP ? sideName(G.batTeam) + ' starts the chase' : 'Opening the chase');
+  }
+
+  function resetBall() {
+    G.del = null; G.swing = null; G.flight = null; G.callout = null; G.stumpsT = -1; G.label = ''; G.run = null;
+    G.fielders = FIELD.slice(0, nFielders()).map(function (f) { return { d: f.d, u: f.u }; });
+    G.bat.tu = BAT_BASE.u;
+    G.bat.td = BAT_BASE.d;
+  }
+
+  function newBall() {
+    resetBall();
+    if (G.balls > 0 && G.balls % 6 === 0 && G.overResetAt !== G.balls) { G.thisOver = []; G.overResetAt = G.balls; }
+    hud();
+    if (G.bowlerHuman) {
+      G.phase = 'aim';
+      G.meter = null;
+      syncBowlUI();
+    } else {
+      G.phase = 'runup';
+      G.runStart = clock;
+    }
+    setHitbar();
+    if (G.walkin) { G.walkin = false; showWalkin(G.order[G.striker], 'New batter'); }
+  }
+
+  function release() {
+    var D = DIFF[settings.diff];
+    var type = pickWeighted(D.mix);
+    var r = Math.random();
+    var line = r < 0.45 ? 0 : (r < 0.725 ? -1 : 1);
+    var mine = G.bowlerHuman;
+    var acc = 1, err = 0, wide = false, loose = false;
+    if (mine) {
+      if (G.meter && !G.meter.locked) lockMeter();
+      acc = G.meter ? G.meter.acc : 0.5;
+      err = 1 - acc;
+      type = G.bchoice.type;
+      line = G.bchoice.line;
+      if (err > 0.5 && Math.random() < err) {
+        loose = true;
+        type = { yorker: 'full', bouncer: 'good', good: Math.random() < 0.5 ? 'full' : 'good', full: 'good', spin: 'spin' }[type];
+      }
+      if (err > 0.85 && Math.random() < 0.6) wide = true;
+    }
+    var T = TYPES[type];
+    var drift = T.drift ? (Math.random() < 0.5 ? -1 : 1) * T.drift * rand(0.6, 1) : 0;
+    var dur = D.dur * T.durMul * rand(0.95, 1.05);
+    var e = Math.min(D.win[2] * T.winMul, dur * 0.12);
+    var lineU = line * 20 + rand(-3, 3) - (line === 0 ? drift : 0);
+    if (mine) {
+      lineU += rand(-1, 1) * err * 26;
+      if (wide) lineU = (line === 0 ? (Math.random() < 0.5 ? -1 : 1) : line) * rand(46, 56);
+      line = Math.abs(lineU) > 11 ? (lineU > 0 ? 1 : -1) : 0;
+    }
+    G.del = {
+      type: type, start: clock, dur: dur, tb: T.tb, hb: T.hb, h0: 95, relU: 10,
+      lineU: lineU, line: line, drift: drift, wide: wide, loose: loose, acc: acc,
+      win: [Math.min(D.win[0] * T.winMul, e), Math.min(D.win[1] * T.winMul, e), e],
+      t: 0, bounced: false, checked: false, hidden: false, freezeAt: null
+    };
+    G.label = T.name + ' \u00b7 ' + Math.round(rand(T.kmh[0], T.kmh[1])) + ' km/h';
+    if (mine) {
+      G.label += acc > 0.8 ? ' \u00b7 On target' : (acc < 0.45 ? ' \u00b7 Loose' : '');
+      if (!G.batterHuman) G.del.ai = aiPlan(G.del);
+    }
+    G.phase = 'delivery';
+    syncBowlUI();
+  }
+
+  // the computer batter reads the ball and picks a shot and timing
+  function aiPlan(del) {
+    if (del.wide) return null;
+    var sk = { easy: 0.42, medium: 0.56, hard: 0.7 }[settings.diff];
+    if (del.loose) sk += 0.2;
+    if (del.acc > 0.85 && (del.type === 'yorker' || del.type === 'bouncer')) sk -= 0.15;
+    if (Math.abs(del.lineU) > 17 && del.type !== 'bouncer' && Math.random() < 0.35) return null;
+    var prog = G.balls / (G.overs * 6);
+    var loft = Math.random() < 0.15 + 0.35 * prog + (settings.diff === 'hard' ? 0.1 : 0);
+    var style;
+    switch (del.type) {
+      case 'bouncer': style = loft ? 'hook' : (Math.random() < 0.55 ? 'pull' : 'defend'); break;
+      case 'yorker': style = Math.random() < 0.55 ? 'defend' : 'drive'; break;
+      case 'full': style = loft ? 'loft' : 'drive'; break;
+      case 'spin': style = loft ? 'loft' : (Math.random() < 0.5 ? 'sweep' : 'drive'); break;
+      default:
+        style = del.line > 0 ? (loft ? 'upper' : 'cut') : del.line < 0 ? (loft ? 'hook' : 'pull') : (loft ? 'loft' : (Math.random() < 0.3 ? 'defend' : 'drive'));
+    }
+    var w = del.win, r = Math.random(), sgn = Math.random() < 0.5 ? -1 : 1, dt;
+    if (r < sk * 0.4) dt = rand(-0.8, 0.8) * w[0];
+    else if (r < sk) dt = sgn * rand(w[0], w[1]);
+    else if (r < sk + 0.22) dt = sgn * rand(w[1], w[2]);
+    else dt = sgn * (w[2] + rand(25, 90));
+    return { tap: del.start + hitT() * del.dur + dt, style: style };
+  }
+
+  /* ----- your bowling: choice, accuracy meter ----- */
+  var METER_PERIOD = 1000;
+  function meterPos() {
+    var k = ((clock - G.meter.t0) % METER_PERIOD) / METER_PERIOD;
+    return k < 0.5 ? k * 2 : 2 - k * 2;
+  }
+  function lockMeter() {
+    if (!G.meter || G.meter.locked) return;
+    G.meter.pos = meterPos();
+    G.meter.acc = 1 - Math.abs(G.meter.pos - 0.5) * 2;
+    G.meter.locked = true;
+    sfx.click();
+    syncBowlUI();
+  }
+  function bowlAction() {
+    if (!G.inMatch || paused || !G.bowlerHuman || !overlay.hidden) return;
+    ensureAudio();
+    if (G.phase === 'aim') {
+      G.phase = 'runup';
+      G.runStart = clock;
+      G.meter = { t0: clock, locked: false, pos: 0, acc: 0 };
+      syncBowlUI();
+    } else if (G.phase === 'runup' && G.meter && !G.meter.locked) {
+      lockMeter();
+    }
+  }
+  function syncBowlUI() {
+    var panel = document.getElementById('bowlpanel');
+    if (!panel) return;
+    panel.querySelectorAll('[data-btype]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-btype') === G.bchoice.type)); });
+    panel.querySelectorAll('[data-bline]').forEach(function (b) { b.setAttribute('aria-checked', String(Number(b.getAttribute('data-bline')) === G.bchoice.line)); });
+    var btn = document.getElementById('bowlBtn'), note = document.getElementById('bpNote');
+    if (G.phase === 'aim') { btn.textContent = 'Bowl'; btn.disabled = false; note.textContent = 'Pick a delivery and line, then tap Bowl.'; }
+    else if (G.phase === 'runup' && G.meter && !G.meter.locked) { btn.textContent = 'Release!'; btn.disabled = false; note.textContent = 'Tap again when the needle is in the green.'; }
+    else {
+      btn.textContent = 'Bowling\u2026'; btn.disabled = true;
+      if (G.meter && G.meter.locked) {
+        var a = G.meter.acc;
+        note.textContent = a > 0.8 ? 'On target!' : (a > 0.45 ? 'Decent line and length.' : 'Loose ball, the batter will like this.');
+      }
+    }
+    var nd = document.getElementById('needle');
+    if (nd && G.meter) nd.style.left = ((G.meter.locked ? G.meter.pos : meterPos()) * 100) + '%';
+    if (nd && !G.meter) nd.style.left = '50%';
+  }
+  function setControls() {
+    var bowling = G.inMatch && G.bowlerHuman;
+    var batting = !G.inMatch || G.batterHuman;
+    document.getElementById('bowlpanel').hidden = !bowling;
+    // with two players on one screen the bowler gets the panel and the batter plays on the field
+    document.querySelector('.move').hidden = !batting || (bowling && touchLike);
+    hitbar.hidden = !batting || bowling;
+    document.getElementById('bp2').hidden = !(bowling && batting);
+    if (bowling && batting) {
+      document.getElementById('bp2').textContent = touchLike
+        ? 'Batter: tap or swipe on the field to play your shot.'
+        : 'Bowler: 1-5, Z X C for line, B to bowl. Batter: Space and arrows, W A S D to move.';
+    }
+    syncBowlUI();
+  }
+
+  function ballAt(del, t) {
+    var h, u2 = 0;
+    if (t < del.tb) {
+      h = del.h0 * (1 - Math.pow(t / del.tb, 1.8));
+    } else {
+      u2 = Math.min(1.4, (t - del.tb) / (1 - del.tb));
+      var k = Math.min(1, u2);
+      h = del.hb * (1 - (1 - k) * (1 - k));
+    }
+    var u = del.relU * (1 - t) + del.lineU * t + (t > del.tb ? del.drift * u2 : 0);
+    return { d: 1 - t, u: u, h: h };
+  }
+
+  var SHOTS = {
+    drive:   { name: 'Straight drive', aim: 0,  loft: false, end: -2.3 },
+    cut:     { name: 'Square cut',     aim: 1,  loft: false, end: -1.5 },
+    pull:    { name: 'Pull shot',      aim: -1, loft: false, end: -2.6 },
+    loft:    { name: 'Lofted drive',   aim: 0,  loft: true,  end: -2.9 },
+    upper:   { name: 'Upper cut',      aim: 1,  loft: true,  end: -2.0 },
+    hook:    { name: 'Hook shot',      aim: -1, loft: true,  end: -3.1 },
+    sweep:   { name: 'Sweep',          aim: -1, loft: false, end: -0.9, low: true },
+    reverse: { name: 'Reverse sweep',  aim: 1,  loft: false, end: 1.3,  low: true },
+    defend:  { name: 'Solid defence',  aim: 0,  loft: false, end: 0.9 }
+  };
+  // how well each shot suits each delivery (+1 helps, -1 hurts)
+  var MATCH = {
+    drive:   { good: 0,  full: 1,  yorker: -1, bouncer: -1, spin: 0 },
+    cut:     { good: 0,  full: -1, yorker: -1, bouncer: 1,  spin: 0 },
+    pull:    { good: 0,  full: -1, yorker: -1, bouncer: 1,  spin: 0 },
+    loft:    { good: 0,  full: 1,  yorker: -1, bouncer: -1, spin: 1 },
+    upper:   { good: -1, full: -1, yorker: -1, bouncer: 1,  spin: -1 },
+    hook:    { good: -1, full: -1, yorker: -1, bouncer: 1,  spin: -1 },
+    sweep:   { good: -1, full: 1,  yorker: 0,  bouncer: -1, spin: 1 },
+    reverse: { good: -1, full: 0,  yorker: -1, bouncer: -1, spin: 1 },
+    defend:  { good: 0,  full: 0,  yorker: 0,  bouncer: 0,  spin: 0 }
+  };
+  var BAT_BASE = { u: -16, d: 0.08 };
+  var SQUAD = [['Aarav', 7], ['Kabir', 18], ['Vihaan', 45], ['Arjun', 10], ['Ishaan', 33], ['Reyansh', 63], ['Dhruv', 99], ['Rudra', 22]];
+  // every player has their own look: skin tone, hair and beard
+  var BAT_LOOKS = [
+    { skin: '#C68B62', hair: 'short', beard: 'full', hc: '#17110D', eye: '#3B2416' },
+    { skin: '#8D5A3B', hair: 'curly', beard: 'stubble', hc: '#120C08', eye: '#2A1A10' },
+    { skin: '#E3B08C', hair: 'side', beard: 'none', hc: '#3A2A1C', eye: '#2E4A63' },
+    { skin: '#B9805A', hair: 'buzz', beard: 'goatee', hc: '#17110D', eye: '#3B2416' },
+    { skin: '#A86F4C', hair: 'side', beard: 'full', hc: '#1B130E', eye: '#3B2416' },
+    { skin: '#D9A07A', hair: 'curly', beard: 'none', hc: '#2A1D14', eye: '#4A3420' },
+    { skin: '#7A4A30', hair: 'short', beard: 'goatee', hc: '#0E0906', eye: '#24160E' },
+    { skin: '#E8BE9A', hair: 'short', beard: 'stubble', hc: '#5A3A24', eye: '#3D5A3A' }
+  ];
+  // the computer's team: names, numbers and looks
+  var CPU_SQUAD = [['Dev', 3], ['Sam', 21], ['Neil', 8], ['Omar', 14], ['Ravi', 27], ['Leo', 5], ['Yash', 11], ['Zaid', 40]];
+  var CPU_LOOKS = [
+    { skin: '#E3B08C', hair: 'side', beard: 'full', hc: '#5A3A24', eye: '#3B2416' },
+    { skin: '#8D5A3B', hair: 'buzz', beard: 'none', hc: '#120C08', eye: '#2A1A10' },
+    { skin: '#C68B62', hair: 'curly', beard: 'stubble', hc: '#1E1610', eye: '#3B2416' },
+    { skin: '#B9805A', hair: 'short', beard: 'full', hc: '#1E1610', eye: '#3B2416' },
+    { skin: '#E8BE9A', hair: 'side', beard: 'none', hc: '#3A2A1C', eye: '#2E4A63' },
+    { skin: '#A86F4C', hair: 'short', beard: 'goatee', hc: '#1E1610', eye: '#3B2416' },
+    { skin: '#7A4A30', hair: 'curly', beard: 'stubble', hc: '#0E0906', eye: '#24160E' },
+    { skin: '#D9A07A', hair: 'buzz', beard: 'goatee', hc: '#2A1D14', eye: '#4A3420' }
+  ];
+  var OPP_LOOKS = CPU_LOOKS;
+  var KIT = {
+    you: { jersey: '#1F5FD6', dark: '#1747A3', light: '#3D7BF0' },
+    cpu: { jersey: '#E8833A', dark: '#B85E1E', light: '#F4A66A' }
+  };
+  function kits() { return G.batTeam === 'cpu' ? { bat: KIT.cpu, field: KIT.you } : { bat: KIT.you, field: KIT.cpu }; }
+  var HOW = { bowled: 'Bowled', lbw: 'LBW', stumped: 'Stumped', caught: 'Caught', caughtBehind: 'Caught behind' };
+  var RUN_LEG = 700;
+  var BAT_LIM = { uMin: -34, uMax: 0, dMin: 0.05, dMax: 0.26 };
+
+  function hitT() { return 1 - (G.bat.d + 0.06); }
+  function nFielders() { return settings.players - 2; }
+
+  // dx: -1 left, 1 right. dy: 1 forward (down the pitch), -1 back
+  function moveBatter(dx, dy) {
+    if (!G.batterHuman) return;
+    if (!G.inMatch || paused || !overlay.hidden || G.swing) return;
+    if (G.phase !== 'runup' && G.phase !== 'delivery') return;
+    G.bat.tu = clamp(G.bat.tu + dx * 9, BAT_LIM.uMin, BAT_LIM.uMax);
+    G.bat.td = clamp(G.bat.td + dy * 0.06, BAT_LIM.dMin, BAT_LIM.dMax);
+  }
+
+  function trySwing(t, style) {
+    if (!G.batterHuman) return false;
+    if (!G.inMatch || paused || G.phase !== 'delivery' || G.swing) {
+      if (G.phase === 'runup') flashHint('Wait for the ball');
+      return false;
+    }
+    startSwing(t);
+    if (style) resolveStyle(style);
+    return true;
+  }
+
+  function startSwing(tap) {
+    var del = G.del;
+    var ht = hitT();
+    var dt = tap - (del.start + ht * del.dur);
+    var a = Math.abs(dt), q;
+    if (a <= del.win[0]) q = 'perfect';
+    else if (a <= del.win[1]) q = 'good';
+    else if (a <= del.win[2]) q = 'edge';
+    else q = 'miss';
+    var note = dt < 0 ? 'Too early' : 'Too late';
+    var b = ballAt(del, ht);
+    if (q !== 'miss' && Math.abs(b.u - (G.bat.u + 18)) > 24) { q = 'miss'; note = 'Couldn\u2019t reach it'; }
+    G.swing = { t0: tap, quality: q, note: note, style: 'drive', resolved: false, outcome: null, batD: G.bat.d };
+    if (q !== 'miss') del.freezeAt = Math.max(ht, (tap - del.start) / del.dur);
+  }
+
+  function resolveStyle(style) {
+    var sw = G.swing;
+    if (!sw || sw.resolved) return;
+    sw.style = style;
+    sw.resolved = true;
+    lightShot(style);
+    if (sw.quality !== 'miss') sw.outcome = resolveShot(sw.quality, style, G.del, sw.batD);
+  }
+
+  function resolveShot(q, style, del, batD) {
+    var sh = SHOTS[style];
+    var qi = ['edge', 'good', 'perfect'].indexOf(q);
+    function nudge(n) {
+      if (n > 0 && Math.random() < 0.6) qi++;
+      if (n < 0 && Math.random() < 0.6) qi--;
+    }
+    var type = del.type;
+    var fwd = batD - BAT_BASE.d;
+    // footwork: stepping out turns good balls into half-volleys, stepping back gives time for short ones
+    if (fwd > 0.05 && (type === 'good' || type === 'spin')) type = 'full';
+    else if (fwd > 0.05 && type === 'bouncer') nudge(-1);
+    else if (fwd < -0.02 && type === 'full') type = 'good';
+    if (fwd < -0.02 && (style === 'pull' || style === 'cut' || style === 'hook' || style === 'upper')) nudge(1);
+    nudge(MATCH[style][type] || 0);
+    if (sh.aim !== 0 && del.line !== 0) nudge(sh.aim === del.line ? 1 : -1);
+    if (style === 'drive' && del.line === 0) nudge(1);
+    qi = clamp(qi, -1, 2);
+
+    var cf = DIFF[settings.diff].cf;
+    var nf = nFielders();
+    var ff = nf / 4;              // more fielders, more catches
+    var gap = (4 - nf) * 0.06;    // fewer fielders, more gaps
+    var r = Math.random();
+    var base = { quality: qi >= 0 ? ['edge', 'good', 'perfect'][qi] : 'edge', style: style, loft: sh.loft };
+    function R(n) { base.runs = n; base.out = false; return base; }
+    function OUT(kind) { base.runs = 0; base.out = true; base.kind = kind; return base; }
+
+    if (style === 'defend') {
+      if (qi === 2) return r < 0.3 ? R(1) : R(0);
+      if (qi >= 0) return R(0);
+      return r < 0.15 * cf ? OUT('caughtBehind') : R(0);
+    }
+    if (!sh.loft) {
+      if (qi === 2) return r < 0.8 ? R(4) : R(2);
+      if (qi === 1) return r < 0.2 + gap ? R(4) : (r < 0.6 ? R(1) : R(2));
+      if (qi === 0) return r < 0.25 * cf ? OUT('caughtBehind') : (r < 0.6 ? R(0) : R(1));
+      return r < 0.4 * cf ? OUT(sh.low ? 'caught' : 'caughtBehind') : R(0);
+    }
+    if (qi === 2) return r < 0.75 ? R(6) : R(4);
+    if (qi === 1) return r < 0.35 * cf * ff ? OUT('caught') : (r < 0.8 ? R(4) : R(2));
+    if (qi === 0) return r < 0.55 * cf * ff ? OUT('caught') : R(1);
+    return r < 0.7 * cf * ff + 0.1 ? OUT('caught') : R(0);
+  }
+
+  function nearestFielder(pt) {
+    var best = 0, bd = 1e9;
+    for (var i = 0; i < G.fielders.length; i++) {
+      var dd = (FIELD[i].d - pt.d) * 200, du = FIELD[i].u - pt.u;
+      var dist = dd * dd + du * du;
+      if (dist < bd) { bd = dist; best = i; }
+    }
+    return best;
+  }
+
+  function shotRegion(style) {
+    switch (style) {
+      case 'cut': case 'upper': return { dMin: 0.25, dMax: 0.9, uMin: 150, uMax: 260 };
+      case 'pull': case 'hook': return { dMin: 0.3, dMax: 1.0, uMin: -260, uMax: -150 };
+      case 'sweep': return { dMin: -0.3, dMax: 0.25, uMin: -260, uMax: -180 };
+      case 'reverse': return { dMin: -0.2, dMax: 0.3, uMin: 180, uMax: 260 };
+      default: return { dMin: 1.0, dMax: 1.6, uMin: -70, uMax: 70 };
+    }
+  }
+
+  function flightTarget(o, style) {
+    var sh = SHOTS[style], reg = shotRegion(style);
+    var u = rand(reg.uMin, reg.uMax);
+    var straight = reg.dMax >= 1.6;
+    if (o.out && o.kind === 'caughtBehind') return { to: { d: -0.42, u: rand(10, 40), h: 30 }, peak: 10, dur: 320, fielder: -1, ground: false };
+    if (o.out) {
+      var fi = nearestFielder({ d: (reg.dMin + reg.dMax) / 2 + 0.3, u: u * 0.7 });
+      var f = G.fielders[fi];
+      return { to: { d: f.d + rand(-0.08, 0.08), u: f.u + rand(-30, 30), h: 22 }, peak: rand(150, 200), dur: 1100, fielder: fi, ground: false };
+    }
+    if (o.runs === 6) {
+      return { to: { d: straight ? 2.1 : rand(1.7, 2.0), u: straight ? rand(-90, 90) : u * 1.3, h: 170 }, peak: 240, dur: 1150, fielder: -1, ground: false };
+    }
+    if (o.runs === 4) {
+      if (!straight) {
+        return { to: { d: rand(reg.dMin, reg.dMax), u: u > 0 ? 300 : -300, h: sh.loft ? rand(40, 80) : 4 }, peak: sh.loft ? 90 : 0, dur: 800, fielder: -1, ground: !sh.loft };
+      }
+      return sh.loft ? { to: { d: 1.6, u: u * 1.5, h: rand(50, 90) }, peak: 110, dur: 950, fielder: -1, ground: false }
+                     : { to: { d: 1.6, u: u * 1.5, h: 4 }, peak: 0, dur: 780, fielder: -1, ground: true };
+    }
+    if (o.runs === 0) {
+      var s0 = u > 0 ? 1 : -1;
+      return { to: { d: G.bat.d + rand(0.12, 0.3), u: G.bat.u + s0 * rand(10, 40), h: 0 }, peak: sh.loft ? 20 : 0, dur: 520, fielder: -1, ground: !sh.loft };
+    }
+    var tgt = straight
+      ? { d: o.runs === 2 ? rand(1.05, 1.35) : rand(0.6, 0.9), u: rand(-140, 140), h: 0 }
+      : { d: rand(Math.max(0.15, reg.dMin), reg.dMax), u: u * (o.runs === 2 ? 0.9 : 0.6), h: 0 };
+    return { to: tgt, peak: sh.loft ? 90 : 0, dur: 850, fielder: nearestFielder(tgt), ground: !sh.loft };
+  }
+
+  function startFlight() {
+    var sw = G.swing, del = G.del;
+    var b = ballAt(del, del.t);
+    var tg = flightTarget(sw.outcome, sw.style);
+    G.flight = {
+      from: { d: b.d, u: b.u, h: b.h }, to: tg.to, peak: tg.peak, start: clock, dur: tg.dur,
+      fielder: tg.fielder, ground: tg.ground, fFrom: tg.fielder >= 0 ? { d: G.fielders[tg.fielder].d, u: G.fielders[tg.fielder].u } : null,
+      done: false, outcome: sw.outcome
+    };
+    del.hidden = true;
+    G.phase = 'flight';
+    var oc = sw.outcome;
+    if (!oc.out && (oc.runs === 1 || oc.runs === 2)) {
+      G.run = { start: clock + 250, legs: oc.runs, a: G.striker, b: G.nonStriker };
+    }
+    if (sw.outcome.quality === 'edge') sfx.edge(); else sfx.hit(sw.outcome.quality);
+    buzz(sw.outcome.quality === 'perfect' ? 25 : 12);
+  }
+
+  function flightPos(f, k) {
+    var km = f.ground ? 1 - (1 - k) * (1 - k) : k;
+    return {
+      d: lerp(f.from.d, f.to.d, km),
+      u: lerp(f.from.u, f.to.u, km),
+      h: Math.max(0, lerp(f.from.h, f.to.h, k) + f.peak * 4 * k * (1 - k))
+    };
+  }
+
+  function finishBall(o) {
+    if (o.wide) {
+      G.runs += 1;
+      if (G.bowl) { G.bowl.runs++; G.bowl.wides++; }
+      if (G.fig) { G.fig.runs++; G.fig.wides++; }
+      if (G.part) G.part.runs++;
+      G.thisOver.push('Wd');
+      G.callout = { text: 'WIDE', sub: '+1 run \u00b7 bowl it again', color: C.led, t0: clock };
+      G.afterUntil = clock + 1200;
+      G.phase = 'after';
+      G.comm.unshift({ o: Math.floor(G.balls / 6) + '.' + ((G.balls % 6) + 1), who: '', t: 'Wide', sub: '+1 run', cls: '' });
+      if (G.comm.length > 8) G.comm.length = 8;
+      G.streak = { k: '', n: 0 };
+      hud();
+      liveEl.textContent = 'Wide. One run added. Bowl again.';
+      return;
+    }
+    G.balls++;
+    var batIdx = G.striker;
+    var bat = G.order[batIdx];
+    var runsBefore = bat.runs;
+    bat.balls++;
+    var ballLabel = Math.floor((G.balls - 1) / 6) + '.' + (((G.balls - 1) % 6) + 1);
+    var chip, title, color, sub;
+    var qWord = { perfect: 'Perfect timing', good: 'Good timing', edge: 'Edged' };
+    if (o.out) {
+      G.wkts++;
+      bat.out = true;
+      bat.how = HOW[o.kind] || 'Out';
+      chip = 'W';
+      title = !G.batterHuman ? 'WICKET!' : 'OUT!';
+      color = !G.batterHuman ? '#3FD17A' : C.out;
+      var kindText = { bowled: 'Bowled', lbw: 'LBW', stumped: 'Stumped', caught: 'Caught', caughtBehind: 'Caught behind' };
+      sub = kindText[o.kind] + (o.note ? ' \u00b7 ' + o.note : (o.style ? ' \u00b7 ' + SHOTS[o.style].name : ''));
+      if (!G.batterHuman || G.twoP) sfx.cheer(true); else sfx.out();
+      buzz([60, 40, 60]);
+    } else {
+      G.runs += o.runs;
+      bat.runs += o.runs;
+      if (o.runs === 4) bat.fours++;
+      if (o.runs === 6) bat.sixes++;
+      chip = String(o.runs);
+      if (o.runs === 6) { G.sixes++; title = 'SIX!'; color = C.led; sfx.cheer(true); buzz([20, 40, 20]); }
+      else if (o.runs === 4) { G.fours++; title = 'FOUR!'; color = C.four; sfx.cheer(false); }
+      else if (o.runs === 2) { title = '2 runs'; color = C.text; }
+      else if (o.runs === 1) { title = 'Single'; color = C.text; }
+      else { title = 'Dot ball'; color = C.muted; }
+      var shotName = o.style ? SHOTS[o.style].name : '';
+      sub = o.beaten ? (o.note === 'Left alone' ? 'Left alone' : 'Beaten \u00b7 ' + o.note) : (shotName ? shotName + ' \u00b7 ' : '') + (qWord[o.quality] || '');
+      if (o.runs === 6) sub = (shotName ? shotName + ' \u00b7 ' : '') + 'Over the net!';
+    }
+    if (o.quality === 'perfect') G.perfects++;
+    if (G.fig) {
+      G.fig.balls++;
+      if (o.out) G.fig.wkts++;
+      else { G.fig.runs += o.runs; if (o.runs === 0) G.fig.dots++; }
+    }
+    if (o.out) G.fow.push({ score: G.runs, wkt: G.wkts, name: bat.name, over: ballLabel });
+    // partnership: runs and balls while these two batters are together
+    var partBefore = G.part ? G.part.runs : 0;
+    if (G.part) {
+      G.part.balls++;
+      if (batIdx === G.part.a) G.part.ba++; else G.part.bb++;
+      if (!o.out) {
+        G.part.runs += o.runs;
+        if (batIdx === G.part.a) G.part.ra += o.runs; else G.part.rb += o.runs;
+      }
+      if (o.out) { G.part.open = false; G.parts.push(G.part); G.part = null; }
+    }
+    if (G.bowlerHuman && G.bowl) {
+      G.bowl.balls++;
+      if (o.out) G.bowl.wkts++;
+      else { G.bowl.runs += o.runs; if (o.runs === 0) G.bowl.dots++; }
+    }
+    G.thisOver.push(chip);
+    G.callout = { text: title, sub: sub, color: color, t0: clock };
+    var hold = 1250 + (o.runs >= 4 || o.out ? 350 : 0);
+    G.afterUntil = clock + hold;
+    if (G.run) G.afterUntil = Math.max(G.afterUntil, G.run.start + G.run.legs * RUN_LEG + 450);
+    var outName = bat.name;
+    G.phase = 'after';
+
+    var need = G.target - G.runs, left = G.overs * 6 - G.balls;
+    if (!G.target) {
+      if (G.wkts >= G.maxW || G.balls >= G.overs * 6) { G.ended = true; G.result = 'innings'; }
+    }
+    else if (G.runs >= G.target) { G.ended = true; G.result = 'won'; }
+    else if (G.wkts >= G.maxW) { G.ended = true; G.result = 'lost'; }
+    else if (G.balls >= G.overs * 6) { G.ended = true; G.result = G.runs === G.target - 1 ? 'tie' : 'lost'; }
+    if (!G.ended) {
+      if (o.out) {
+        G.striker = G.nextIn++;
+        G.order[G.striker].batted = true;
+        G.walkin = true;
+        G.part = { a: G.nonStriker, b: G.striker, runs: 0, balls: 0, ra: 0, rb: 0, ba: 0, bb: 0, wkt: G.wkts + 1, open: true };
+      }
+      if (!o.out && o.runs % 2 === 1) swapStrike();
+      if (G.balls % 6 === 0) swapStrike();
+    }
+    if (o.out) G.callout.sub = outName + ' \u00b7 ' + G.callout.sub;
+    var lastPart = o.out && G.parts.length ? G.parts[G.parts.length - 1] : null;
+    G.comm.unshift({ o: ballLabel, who: outName, t: title, sub: (o.out ? sub : G.callout.sub) + (lastPart && lastPart.runs >= 10 ? ' \u00b7 ends a ' + lastPart.runs + '-run stand' : ''), cls: o.out ? 'w' : o.runs === 6 ? 'b6' : o.runs === 4 ? 'b4' : '' });
+
+    // hat-tricks (three in a row) and individual milestones
+    var cel = [];
+    var key = o.out ? 'W' : (o.runs === 4 ? '4' : (o.runs === 6 ? '6' : ''));
+    if (key && key === G.streak.k) G.streak.n++; else G.streak = { k: key, n: key ? 1 : 0 };
+    G.bstreak = (!o.out && (o.runs === 4 || o.runs === 6)) ? G.bstreak + 1 : 0;
+    var n = G.streak.n;
+    if (n >= 3 && key === '4') {
+      cel.push({ title: n === 3 ? 'HAT-TRICK OF FOURS!' : n + ' FOURS IN A ROW!', sub: bat.name + ' keeps finding the gaps', color: C.four, fx: 'confetti', who: 'bat', id: batIdx });
+    } else if (n >= 3 && key === '6') {
+      cel.push({ title: n === 3 ? 'HAT-TRICK OF SIXES!' : n + ' SIXES IN A ROW!', sub: bat.name + ' clears the net again and again', color: C.led, fx: 'fireworks', who: 'bat', id: batIdx });
+    } else if (n >= 3 && key === 'W') {
+      cel.push({ title: n === 3 ? 'HAT-TRICK!' : n + ' WICKETS IN A ROW!', sub: n + ' wickets in ' + n + ' balls for the bowler', color: C.out, fx: 'sparks', who: 'bowl', id: -1 });
+    } else if (G.bstreak >= 3) {
+      cel.push({ title: G.bstreak === 3 ? 'BOUNDARY HAT-TRICK!' : G.bstreak + ' BOUNDARIES IN A ROW!', sub: 'Fours and sixes, back to back', color: C.four, fx: 'confetti', who: 'bat', id: batIdx });
+    }
+    if (G.part && !o.out) {
+      var pa = G.order[G.part.a].name, pb = G.order[G.part.b].name;
+      if (partBefore < 100 && G.part.runs >= 100) cel.push({ title: '100 PARTNERSHIP!', sub: pa + ' and ' + pb + ' off ' + G.part.balls + ' balls', color: C.four, fx: 'confetti', who: 'bat', id: batIdx });
+      else if (partBefore < 50 && G.part.runs >= 50) cel.push({ title: '50 PARTNERSHIP!', sub: pa + ' and ' + pb + ' off ' + G.part.balls + ' balls', color: C.four, fx: 'confetti', who: 'bat', id: batIdx });
+    }
+    if (!o.out) {
+      if (runsBefore < 100 && bat.runs >= 100) {
+        cel.push({ title: 'CENTURY!', bat: bat, sub: bat.name + ' brings up 100 off ' + bat.balls + ' balls', detail: bat.fours + ' fours \u00b7 ' + bat.sixes + ' sixes', color: C.led, fx: 'century', who: 'bat', id: batIdx });
+      } else if (runsBefore < 50 && bat.runs >= 50) {
+        cel.push({ title: 'FIFTY!', bat: bat, sub: bat.name + ' reaches 50 off ' + bat.balls + ' balls', detail: bat.fours + ' fours \u00b7 ' + bat.sixes + ' sixes', color: C.led, fx: 'confetti', who: 'bat', id: batIdx });
+      }
+    }
+    if (cel.length) {
+      G.callout.until = clock + 900;
+      var t0 = clock + 900;
+      cel.forEach(function (c, i) {
+        c.start = t0 + i * 2400;
+        c.end = c.start + 2200;
+        G.celebs.push(c);
+        G.comm.unshift({ o: ballLabel, who: '', t: c.title, sub: c.sub, cls: c.color === C.out ? 'w' : 'b6' });
+      });
+      G.afterUntil = Math.max(G.afterUntil, t0 + cel.length * 2400 + 150);
+    }
+    if (G.comm.length > 8) G.comm.length = 8;
+    hud();
+    liveEl.textContent = G.callout.text + '. ' + (G.callout.sub ? G.callout.sub + '. ' : '') + (G.twoP ? sideName(G.batTeam) + ' ' : G.batTeam === 'cpu' ? 'Computer ' : 'Score ') + G.runs + ' for ' + G.wkts +
+      (G.ended || !G.target ? '.' : '. Need ' + need + ' from ' + left + ' balls.');
+  }
+
+  function swapStrike() {
+    var t = G.striker;
+    G.striker = G.nonStriker;
+    G.nonStriker = t;
+  }
+
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  // a celebration or a consolation line that fits how the match ended
+  function endLines() {
+    var won = G.result === 'won', tie = G.result === 'tie';
+    var ballsLeft = G.overs * 6 - G.balls, wl = G.maxW - G.wkts, by = G.target - 1 - G.runs;
+    var last = G.thisOver[G.thisOver.length - 1];
+    var loser = G.twoP ? esc(won ? settings.p1 : settings.p2) : '';
+    var winner = G.twoP ? esc(won ? settings.p2 : settings.p1) : '';
+    if (tie) {
+      return { title: 'IT\u2019S A TIE!', good: true, line: pick(['Honours even! Nobody blinks.', 'A tie! Cricket at its most dramatic.', 'Same score, same heartbeat. What a game!']) };
+    }
+    var winLine, loseLine;
+    if (won) {
+      if (last === '6') winLine = pick(['Finished it off with a massive six!', 'Sealed it in style, right over the net!']);
+      else if (ballsLeft === 0) winLine = pick(['Last-ball thriller! Nerves of steel.', 'Went down to the wire and held the nerve!']);
+      else if (ballsLeft >= G.overs * 2 || wl >= G.maxW - 1) winLine = pick(['Cruised home with balls to spare.', 'A chase so smooth, the bowlers need a lie down.']);
+      else winLine = pick(['What a chase! The turf belongs to you tonight.', 'Skipper\u2019s knock! Drinks are on the losers.', 'Textbook finish. Take a bow!', 'Champions under the lights!']);
+    } else {
+      if (by <= 3) loseLine = pick(['So close! Just ' + by + ' run' + (by === 1 ? '' : 's') + ' short.', 'Heartbreak under the lights. One big hit away.']);
+      else if (G.wkts >= G.maxW) loseLine = pick(['Collapse! Bowled out for ' + G.runs + '.', 'The stumps were rattling all night.']);
+      else if (by >= 15) loseLine = pick(['Tough day at the office. Back to the nets!', 'The bowlers had your number today.']);
+      else loseLine = pick(['Cricket is a game of glorious uncertainties.', 'Dust off the pads, it\u2019s rematch time.', 'You win some, you learn some.', 'Even legends have off days.']);
+    }
+    if (G.twoP) {
+      var banter = pick([loser + ', time to demand a rematch!', loser + ' is already blaming the pitch.', loser + '\u2019s bat had a hole in it today.', 'Better luck next time, ' + loser + '!']);
+      return { title: winner.toUpperCase() + ' WINS!', good: true, line: (won ? winLine : pick(['Defended it like a fortress!', 'The bowlers won this one!', 'Target too big, bowling too good.'])) + ' ' + banter };
+    }
+    return won ? { title: pick(['YOU WON!', 'CHASED IT!', 'VICTORY!']), good: true, line: winLine }
+               : { title: pick(['DEFEAT', 'NOT TONIGHT', 'SO CLOSE']), good: false, line: loseLine };
+  }
+
+  function endMatch() {
+    if (G.result === 'innings') { endFirstInnings(); return; }
+    if (!G.finaleDone) {
+      // play the winning celebration (or the sad trombone) on the field first
+      G.finaleDone = true;
+      var L = endLines();
+      G.endLine = L;
+      var humanWon = G.twoP || G.result === 'won' || G.result === 'tie';
+      var fin = { title: L.title, sub: L.line, color: L.good ? C.led : '#8EA6BC', fx: humanWon ? 'century' : 'gloom',
+        who: (G.result === 'won' || G.result === 'tie') ? 'bat' : 'bowl', id: G.striker, finale: true,
+        start: clock + 150, end: clock + 3150 };
+      G.celebs.push(fin);
+      if (G.callout) G.callout.until = clock + 300;
+      G.comm.unshift({ o: '', who: '', t: L.title, sub: L.line, cls: L.good ? 'b6' : 'w' });
+      hud();
+      G.afterUntil = clock + 3300;
+      return;
+    }
+    G.finaleDone = false;
+    G.phase = 'idle';
+    G.inMatch = false;
+    if (!G.twoP) {
+      stats.played++;
+      if (G.result === 'won') stats.won++;
+    }
+    var key = String(G.overs);
+    if (!stats.best[key] || G.runs > stats.best[key]) stats.best[key] = G.runs;
+    save();
+    setHitbar();
+    setControls();
+    showOverlay('result');
+  }
+
+  /* ================= Update ================= */
+  function update() {
+    if (paused) return;
+    updateFX(frameDt);
+    for (var ci = G.celebs.length - 1; ci >= 0; ci--) {
+      var cb = G.celebs[ci];
+      if (!cb.started && clock >= cb.start) { cb.started = true; startCeleb(cb); }
+      if (cb.started && clock >= cb.end) { hideCeleb(); G.celebs.splice(ci, 1); }
+    }
+    if (G.celebrate && clock > G.celebrate.until) G.celebrate = null;
+    G.bat.u += (G.bat.tu - G.bat.u) * 0.28;
+    G.bat.d += (G.bat.td - G.bat.d) * 0.28;
+    var D = DIFF[settings.diff];
+
+    var runLen = G.bowlerHuman ? 1400 : D.run;
+    if (G.phase === 'runup' && G.meter && !G.meter.locked) syncBowlUI();
+    if (G.phase === 'runup' && clock - G.runStart >= runLen) release();
+    if (G.phase === 'delivery' && !G.batterHuman && G.del.ai && !G.del.aiDone && !G.swing && clock >= G.del.ai.tap) {
+      G.del.aiDone = true;
+      startSwing(G.del.ai.tap);
+      resolveStyle(G.del.ai.style);
+    }
+
+    if (G.phase === 'delivery') {
+      var del = G.del, sw = G.swing;
+      var t = (clock - del.start) / del.dur;
+      var hitting = sw && sw.quality !== 'miss';
+      if (hitting && t >= del.freezeAt) {
+        t = del.freezeAt;
+        if (sw.resolved) { del.t = t; startFlight(); }
+      }
+      if (G.phase === 'delivery') {
+        del.t = t;
+        if (!del.bounced && t >= del.tb) { del.bounced = true; sfx.bounce(); }
+        if (!hitting && t >= 1 && !del.checked && del.wide) {
+          del.checked = true;
+          finishBall({ wide: true, runs: 1, out: false, quality: 'miss' });
+        }
+        if (!hitting && t >= 1 && !del.checked) {
+          del.checked = true;
+          var b = ballAt(del, 1);
+          var note = sw ? sw.note : 'Left alone';
+          var onStumps = Math.abs(b.u) < 9 && b.h < 30;
+          var bp = ballAt(del, 1 - G.bat.d);
+          var padsInLine = Math.abs(bp.u - G.bat.u) < 12 && bp.h < 45;
+          if (onStumps && padsInLine) {
+            finishBall({ out: true, kind: 'lbw', runs: 0, note: 'Pads in line', quality: 'miss' });
+          } else if (onStumps) {
+            G.stumpsT = clock;
+            sfx.stumps();
+            finishBall({ out: true, kind: 'bowled', runs: 0, note: note, quality: 'miss' });
+          } else if (sw && G.bat.d > 0.13 && Math.random() < 0.75) {
+            G.stumpsT = clock;
+            sfx.stumps();
+            finishBall({ out: true, kind: 'stumped', runs: 0, note: 'Down the track', quality: 'miss' });
+          } else {
+            finishBall({ out: false, runs: 0, beaten: true, note: note, quality: 'miss' });
+          }
+        }
+      }
+    }
+
+    if (G.phase === 'after' && G.del && !G.del.hidden && !G.flight) {
+      var t2 = (clock - G.del.start) / G.del.dur;
+      G.del.t = t2;
+      if (t2 > 1.12) G.del.hidden = true;
+    }
+
+    if (G.flight && !G.flight.done) {
+      var f = G.flight;
+      var k = clamp((clock - f.start) / f.dur, 0, 1);
+      if (f.fielder >= 0) {
+        var ek = 1 - Math.pow(1 - k, 2);
+        G.fielders[f.fielder].d = lerp(f.fFrom.d, f.to.d, ek);
+        G.fielders[f.fielder].u = lerp(f.fFrom.u, f.to.u, ek);
+      }
+      if (k >= 1) { f.done = true; finishBall(f.outcome); }
+    }
+
+    if (G.phase === 'after' && clock >= G.afterUntil) {
+      if (G.ended) endMatch(); else newBall();
+    }
+  }
+
+  /* ================= Drawing ================= */
+  function poly(pts, fill) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  function line(a, b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+
+  function drawBackground() {
+    var sky = ctx.createLinearGradient(0, -60, 0, 120);
+    sky.addColorStop(0, TH.sky[0]);
+    sky.addColorStop(1, TH.sky[1]);
+    ctx.fillStyle = sky;
+    ctx.fillRect(-LW, -LH, LW * 3, LH * 3);
+    if (TH.sun) {
+      var sg = ctx.createRadialGradient(LW * 0.18, 10, 4, LW * 0.18, 10, 150);
+      sg.addColorStop(0, 'rgba(255,250,225,0.95)');
+      sg.addColorStop(0.15, 'rgba(255,245,200,0.55)');
+      sg.addColorStop(1, 'rgba(255,245,200,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(-LW, -LH, LW * 3, LH * 2);
+    }
+
+    // floodlight towers behind the far net (lit at night, in mist and snow)
+    var towers = LW > 500 ? [-900, -340, 340, 900] : [-340, 340];
+    towers.forEach(function (side) {
+      var base = proj(1.75, side, 0), top = proj(1.75, side, 215);
+      ctx.strokeStyle = TH.tower;
+      ctx.lineWidth = 2;
+      line(base, top);
+      if (TH.lights) {
+        var g = ctx.createRadialGradient(top.x, top.y, 2, top.x, top.y, 80);
+        g.addColorStop(0, 'rgba(255,244,214,' + TH.glowA + ')');
+        g.addColorStop(1, 'rgba(255,244,214,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(top.x - 80, top.y - 80, 160, 160);
+      }
+      ctx.fillStyle = TH.lights ? '#FFF6DE' : '#9AA8B5';
+      ctx.fillRect(top.x - 9, top.y - 4, 18, 7);
+    });
+
+    // surrounding ground outside the nets, then the turf with mowing stripes
+    poly([proj(-0.25, -1600), proj(-0.25, 1600), proj(1.75, 1600), proj(1.75, -1600)], TH.outer);
+    for (var sd = -1; sd <= 1 && TH.lights; sd += 2) {
+      var g2 = ctx.createRadialGradient(proj(0.9, sd * 520).x, proj(0.9, sd * 520).y, 10, proj(0.9, sd * 520).x, proj(0.9, sd * 520).y, 260);
+      g2.addColorStop(0, 'rgba(255,240,200,0.07)');
+      g2.addColorStop(1, 'rgba(255,240,200,0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, LW, LH);
+    }
+    poly([proj(-0.25, -300), proj(-0.25, 300), proj(1.6, 300), proj(1.6, -300)], TH.turf);
+    for (var i = 0, dd = -0.25; dd < 1.6; i++, dd += 0.15) {
+      if (i % 2) continue;
+      var d2 = Math.min(1.6, dd + 0.15);
+      poly([proj(dd, -300), proj(dd, 300), proj(d2, 300), proj(d2, -300)], TH.turf2);
+    }
+
+    // pitch and creases
+    poly([proj(-0.12, -40), proj(-0.12, 40), proj(1.12, 40), proj(1.12, -40)], TH.pitch);
+    poly([proj(0.06, -26), proj(0.06, 26), proj(0.3, 26), proj(0.3, -26)], TH.wear);
+    ctx.strokeStyle = C.crease;
+    ctx.lineWidth = 1.2;
+    line(proj(0.08, -52), proj(0.08, 52));
+    line(proj(0.92, -52), proj(0.92, 52));
+    ctx.lineWidth = 0.8;
+    line(proj(0, -40), proj(0, 40));
+    line(proj(1, -40), proj(1, 40));
+
+    drawNets();
+  }
+
+  function drawNets() {
+    var H = 150;
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = TH.net;
+    poly([proj(1.6, -300, 0), proj(1.6, 300, 0), proj(1.6, 300, H), proj(1.6, -300, H)], TH.netFill);
+    ctx.beginPath();
+    var u, h, p, q;
+    for (u = -300; u <= 300; u += 25) { p = proj(1.6, u, 0); q = proj(1.6, u, H); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
+    for (h = 0; h <= H; h += 15) { p = proj(1.6, -300, h); q = proj(1.6, 300, h); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
+    ctx.stroke();
+    [-300, 300].forEach(function (side) {
+      poly([proj(-0.25, side, 0), proj(1.6, side, 0), proj(1.6, side, H), proj(-0.25, side, H)], TH.netFill);
+      ctx.beginPath();
+      for (var d = -0.25; d <= 1.6001; d += 0.092) { var a = proj(d, side, 0), b = proj(d, side, H); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+      for (var hh = 0; hh <= H; hh += 15) { var c = proj(-0.25, side, hh), e = proj(1.6, side, hh); ctx.moveTo(c.x, c.y); ctx.lineTo(e.x, e.y); }
+      ctx.stroke();
+    });
+    ctx.strokeStyle = TH.netTop;
+    ctx.lineWidth = 1.2;
+    line(proj(1.6, -300, H), proj(1.6, 300, H));
+  }
+
+  function drawStumps(d, fallT) {
+    var us = [-5, 0, 5];
+    var k = fallT >= 0 ? clamp((clock - fallT) / 350, 0, 1) : 0;
+    ctx.lineCap = 'round';
+    var tops = [];
+    for (var i = 0; i < 3; i++) {
+      var base = proj(d, us[i], 0), top = proj(d, us[i], 28);
+      if (k > 0) {
+        var dir = (i - 1) || 0.35;
+        top = { x: top.x + dir * 16 * k * base.s, y: top.y + 6 * k * base.s, s: top.s };
+      }
+      ctx.strokeStyle = '#F3E6C8';
+      ctx.lineWidth = Math.max(1, 2.6 * base.s);
+      line(base, top);
+      tops.push(top);
+    }
+    ctx.lineWidth = Math.max(1, 1.8 * tops[0].s);
+    if (k === 0) {
+      ctx.strokeStyle = '#E6D3A8';
+      line(tops[0], tops[2]);
+    } else {
+      var s = tops[0].s;
+      ctx.fillStyle = '#E6D3A8';
+      ctx.fillRect(tops[0].x - 14 * k * s, tops[0].y - 40 * k * s, 6 * s, 2 * s);
+      ctx.fillRect(tops[2].x + 10 * k * s, tops[2].y - 34 * k * s, 6 * s, 2 * s);
+    }
+  }
+
+  function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
+  function limb(x1, y1, x2, y2, w, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  function arm2(sx, sy, ex, ey, hx, hy, sleeve, skin) {
+    limb(sx, sy, ex, ey, 7.5, sleeve);
+    limb(ex, ey, hx, hy, 6, skin);
+    ctx.fillStyle = skin;
+    circle(hx, hy, 3.6);
+  }
+
+  // small front-facing face: lit side, shadow side, eyes, brows, nose and beard
+  function drawFace(headY, look) {
+    var skin = look.skin, skinD = shade(skin, 0.78);
+    ctx.fillStyle = skinD;
+    ctx.fillRect(-3.5, headY + 6, 7, 7);
+    ctx.fillStyle = skin;
+    ellipse(-9, headY + 1, 2.2, 3.4);
+    ctx.fillStyle = skinD;
+    ellipse(9, headY + 1, 2.2, 3.4);
+    ctx.fillStyle = skin;
+    ellipse(0, headY, 8.6, 10);
+    ctx.fillStyle = skinD;
+    ctx.beginPath();
+    ctx.moveTo(2, headY - 10);
+    ctx.quadraticCurveTo(9.6, headY - 6, 8.6, headY + 1);
+    ctx.quadraticCurveTo(7.6, headY + 9, 1, headY + 10);
+    ctx.quadraticCurveTo(5, headY + 2, 2, headY - 10);
+    ctx.fill();
+    ctx.fillStyle = shade(skin, 1.1);
+    ellipse(-4, headY + 3.5, 2.2, 1.3);
+    ctx.fillStyle = '#F3EEE8';
+    ellipse(-3.3, headY + 0.4, 1.9, 1.1);
+    ellipse(3.3, headY + 0.4, 1.9, 1.1);
+    ctx.fillStyle = '#20140D';
+    circle(-3.1, headY + 0.4, 0.9);
+    circle(3.5, headY + 0.4, 0.9);
+    ctx.strokeStyle = look.hc || '#2A1A12';
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5.6, headY - 2); ctx.lineTo(-1.6, headY - 2.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1.6, headY - 2.6); ctx.lineTo(5.6, headY - 2); ctx.stroke();
+    ctx.strokeStyle = shade(skin, 0.68);
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(0.6, headY + 1); ctx.lineTo(1.3, headY + 4); ctx.lineTo(-0.5, headY + 4.6); ctx.stroke();
+    var bc = look.hc || '#1E1610';
+    if (look.beard === 'full' || look.beard === 'stubble') {
+      ctx.save();
+      if (look.beard === 'stubble') ctx.globalAlpha = 0.38;
+      ctx.fillStyle = bc;
+      ctx.beginPath();
+      ctx.moveTo(-7.6, headY + 2);
+      ctx.quadraticCurveTo(-7, headY + 10, 0, headY + 10.6);
+      ctx.quadraticCurveTo(7, headY + 10, 7.6, headY + 2);
+      ctx.quadraticCurveTo(6, headY + 7, 3, headY + 7.4);
+      ctx.quadraticCurveTo(0, headY + 6.4, -3, headY + 7.4);
+      ctx.quadraticCurveTo(-6, headY + 7, -7.6, headY + 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (look.beard === 'goatee') {
+      ctx.fillStyle = bc;
+      ellipse(0, headY + 9, 2.6, 1.9);
+    }
+    ctx.strokeStyle = '#8E4A3A';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(-2, headY + 6.6); ctx.lineTo(2, headY + 6.6); ctx.stroke();
+  }
+
+  // Fielders and bowler, facing the camera. pose: stand, ready (crouched), run
+  function drawPerson(p, o) {
+    var look = o.look || OPP_LOOKS[0];
+    var skin = look.skin, skinD = shade(skin, 0.78);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(p.s, p.s);
+    if (o.armsUp) ctx.translate(0, -Math.abs(Math.sin(o.phase)) * 7);
+    var run = o.pose === 'run' && !o.armsUp, ready = o.pose === 'ready' && !o.armsUp;
+    var ph = run ? Math.sin(o.phase) : 0;
+    var cr = ready ? 9 : (run ? 3 : 0);
+    var hipY = -46 + cr, shY = -84 + cr, headY = -97 + cr;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ellipse(3, 0, 20, 5);
+
+    // legs: lit left, shaded right
+    var lf = ph * 12;
+    var kneeY = (hipY - 2) / 2;
+    [[-6, -lf, '#F2F0EA'], [6, lf, '#D3CEC1']].forEach(function (L) {
+      var kx = L[0] * (ready ? 1.6 : 1.1) + L[1] * 0.5, fx = L[0] * (ready ? 1.5 : 1.05) + L[1];
+      limb(L[0], hipY, kx, kneeY, 10, L[2]);
+      limb(kx, kneeY, fx, -5, 9, L[2]);
+      ctx.fillStyle = '#23272E';
+      rr(fx - 6, -6, 12, 6, 2.5);
+      ctx.fillStyle = '#E8ECEF';
+      ctx.fillRect(fx - 6, -2, 12, 1.5);
+    });
+
+    // torso: lit front, shadow side, warm rim light from the floodlights
+    ctx.fillStyle = o.jersey;
+    ctx.beginPath();
+    ctx.moveTo(-15, shY + 2);
+    ctx.quadraticCurveTo(0, shY - 5, 15, shY + 2);
+    ctx.lineTo(12, hipY);
+    ctx.lineTo(-12, hipY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = o.dark;
+    ctx.beginPath();
+    ctx.moveTo(4, shY - 3);
+    ctx.quadraticCurveTo(12, shY - 2, 15, shY + 2);
+    ctx.lineTo(12, hipY);
+    ctx.lineTo(3, hipY);
+    ctx.quadraticCurveTo(7, (shY + hipY) / 2, 4, shY - 3);
+    ctx.fill();
+    ctx.strokeStyle = TH.rim;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-12.5, hipY - 5); ctx.lineTo(-14, shY + 6); ctx.stroke();
+    ctx.fillStyle = '#F2F0EA';
+    rr(-12, hipY - 3, 24, 5, 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(-5, shY - 1); ctx.lineTo(0, shY + 7); ctx.lineTo(5, shY - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // arms
+    var swing = ph * 10;
+    if (o.armsUp) {
+      var wv = Math.sin(o.phase * 1.3) * 4;
+      arm2(-14, shY + 4, -20, shY - 10, -16 + wv, shY - 28, o.jersey, skin);
+      arm2(14, shY + 4, 20, shY - 10, 16 - wv, shY - 28, o.dark, skinD);
+    } else if (ready) {
+      arm2(-14, shY + 4, -15, shY + 20, -9, hipY + 14, o.jersey, skin);
+      arm2(14, shY + 4, 15, shY + 20, 9, hipY + 14, o.dark, skinD);
+    } else {
+      arm2(-14, shY + 4, -17 + swing * 0.4, shY + 20, -17 + swing, hipY + 2, o.jersey, skin);
+      if (o.arm === undefined || o.arm === null) arm2(14, shY + 4, 17 - swing * 0.4, shY + 20, 17 - swing, hipY + 2, o.dark, skinD);
+    }
+    if (!o.armsUp && o.arm !== undefined && o.arm !== null) {
+      var ax = -Math.sin(o.arm), ay = Math.cos(o.arm);
+      arm2(14, shY + 4, 14 + ax * 15, shY + 4 + ay * 15, 14 + ax * 30, shY + 4 + ay * 30, o.dark, skinD);
+      ctx.fillStyle = C.ball;
+      if (G.phase === 'runup') circle(14 + ax * 32, shY + 4 + ay * 32, 3.2);
+    }
+
+    if (o.batter) { drawBatterHead(o, headY, shY, hipY, ph, look); ctx.restore(); return; }
+
+    // face and cap
+    drawFace(headY, look);
+    ctx.fillStyle = '#1F2A44';
+    ctx.beginPath();
+    ctx.arc(0, headY - 3, 9.8, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = '#3B4C73';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, headY - 3, 7, Math.PI * 1.15, Math.PI * 1.5);
+    ctx.stroke();
+    ctx.fillStyle = o.jersey;
+    ctx.fillRect(-2, headY - 9, 4, 2.6);
+    ctx.fillStyle = shade(skin, 0.72);
+    ctx.fillRect(-8, headY - 2.4, 16, 1.8);
+    ctx.fillStyle = '#141C30';
+    ellipse(0, headY - 3, 12.5, 2.4);
+    ctx.restore();
+  }
+
+  // pads, bat, helmet and face for small batters (non-striker and runners)
+  function drawBatterHead(o, headY, shY, hipY, ph, look) {
+    var lf = ph * 12;
+    [[-6, -lf], [6, lf]].forEach(function (L) {
+      var fx = L[0] * 1.05 + L[1];
+      ctx.fillStyle = '#F7F8F9';
+      rr(fx - 6, -30, 12, 25, 4);
+      ctx.fillStyle = '#CDD5DC';
+      rr(fx + 1.5, -29, 4.5, 23, 2);
+      ctx.fillStyle = '#2E3A48';
+      ctx.fillRect(fx - 6, -20, 12, 2);
+    });
+    if (o.back) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '600 18px Teko, "Arial Narrow", Impact, sans-serif';
+      ctx.fillText(String(o.num), 0, (shY + hipY) / 2 + 2);
+    }
+    var hx = o.back ? -17 + ph * 10 : 17 - ph * 10, hy = hipY + 2;
+    if (o.armsUp) { hx = 16; hy = shY - 28; }
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(o.armsUp ? Math.PI + 0.2 : (o.pose === 'run' ? -0.5 : 0.15));
+    ctx.fillStyle = '#E8CB96';
+    rr(-3.5, 0, 7, 34, 2);
+    ctx.fillStyle = '#B8925A';
+    ctx.fillRect(1.5, 2, 2, 31);
+    ctx.fillStyle = '#B3262E';
+    ctx.fillRect(-1.8, -6, 3.6, 7);
+    ctx.restore();
+    if (o.back) {
+      ctx.fillStyle = shade(look.skin, 0.78);
+      ctx.fillRect(-3.5, headY + 6, 7, 7);
+      ctx.fillStyle = '#123A6E';
+      circle(0, headY - 1, 11);
+      ctx.fillStyle = '#0B2547';
+      ctx.beginPath(); ctx.arc(0, headY - 1, 11, -Math.PI / 2, Math.PI / 2); ctx.fill();
+      ctx.strokeStyle = '#4A7CC0';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, headY - 1, 8, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+      ctx.fillStyle = '#0D2344';
+      rr(-7, headY + 6, 14, 6, 2);
+    } else {
+      drawFace(headY, look);
+      ctx.fillStyle = '#123A6E';
+      ctx.beginPath();
+      ctx.arc(0, headY - 1, 11, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#0B2547';
+      ctx.beginPath(); ctx.arc(0, headY - 1, 11, -Math.PI / 2, 0); ctx.lineTo(0, headY - 1); ctx.fill();
+      ctx.strokeStyle = '#4A7CC0';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, headY - 1, 8, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+      ctx.fillStyle = '#0D2E59';
+      ellipse(0, headY - 2, 13, 2.8);
+      ctx.strokeStyle = '#A4B0BB';
+      ctx.lineWidth = 1.1;
+      for (var g = -6; g <= 6; g += 4) {
+        ctx.beginPath(); ctx.moveTo(g, headY + 1); ctx.lineTo(g, headY + 9); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(-8, headY + 4); ctx.lineTo(8, headY + 4); ctx.stroke();
+    }
+  }
+
+  function batAngle() {
+    var rest = 0.25;
+    if (G.celebrate && G.celebrate.who === 'bat' && G.celebrate.id === G.striker && !G.run) {
+      return Math.PI + 0.35 * Math.sin(clock / 130);
+    }
+    var sw = G.swing;
+    if (sw) {
+      var k = clamp((clock - sw.t0) / 190, 0, 1);
+      var e = 1 - Math.pow(1 - k, 3);
+      var end = SHOTS[sw.style] ? SHOTS[sw.style].end : -2.3;
+      return lerp(2.1, end, e);
+    }
+    if (G.phase === 'delivery' && G.del) return lerp(rest, 2.1, clamp(G.del.t / 0.55, 0, 1));
+    return rest;
+  }
+
+  // Batter seen from behind: helmet, numbered jersey, pads and a detailed bat
+  function strikerInfo() {
+    return G.order ? G.order[G.striker] : { name: SQUAD[0][0], num: SQUAD[0][1], look: BAT_LOOKS[0] };
+  }
+
+  function drawBatter() {
+    var KB = kits().bat;
+    var p = proj(G.bat.d, G.bat.u, 0);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(p.s, p.s);
+    if (G.swing && SHOTS[G.swing.style] && SHOTS[G.swing.style].low && G.swing.resolved) ctx.scale(1, 0.88);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ellipse(0, 0, 30, 8);
+
+    // shoes
+    ctx.fillStyle = '#1E2430';
+    rr(-22, -8, 16, 8, 3);
+    rr(6, -8, 16, 8, 3);
+    ctx.fillStyle = '#E8ECEF';
+    ctx.fillRect(-22, -2, 16, 2);
+    ctx.fillRect(6, -2, 16, 2);
+
+    // batting pads with bolsters, knee rolls and straps
+    [-21, 5].forEach(function (x) {
+      ctx.fillStyle = '#F7F8F9';
+      rr(x, -52, 16, 46, 6);
+      ctx.strokeStyle = '#D2D9DF';
+      ctx.lineWidth = 1.2;
+      for (var i = 1; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + i * 4, -47);
+        ctx.lineTo(x + i * 4, -11);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ECEFF2';
+      rr(x - 1, -57, 18, 11, 5);
+      ctx.fillStyle = '#CDD5DC';
+      rr(x + 10, -50, 6, 42, 3);
+      ctx.fillStyle = '#2E3A48';
+      ctx.fillRect(x, -40, 16, 2.4);
+      ctx.fillRect(x, -23, 16, 2.4);
+    });
+
+    // trousers
+    ctx.fillStyle = '#EDEAE2';
+    rr(-20, -70, 40, 19, 8);
+    ctx.fillStyle = '#D3CEC2';
+    rr(3, -70, 17, 19, 7);
+
+    // jersey back with side panels, name and number
+    ctx.fillStyle = KB.jersey;
+    ctx.beginPath();
+    ctx.moveTo(-23, -98);
+    ctx.quadraticCurveTo(-24, -108, -12, -109);
+    ctx.lineTo(12, -109);
+    ctx.quadraticCurveTo(24, -108, 23, -98);
+    ctx.lineTo(18, -66);
+    ctx.lineTo(-18, -66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = KB.dark;
+    ctx.beginPath();
+    ctx.moveTo(6, -109);
+    ctx.lineTo(12, -109);
+    ctx.quadraticCurveTo(24, -108, 23, -98);
+    ctx.lineTo(18, -66);
+    ctx.lineTo(8, -66);
+    ctx.quadraticCurveTo(12, -88, 6, -109);
+    ctx.fill();
+    ctx.fillStyle = KB.light;
+    ctx.beginPath();
+    ctx.moveTo(-21, -100);
+    ctx.quadraticCurveTo(-18, -107, -10, -108);
+    ctx.quadraticCurveTo(-16, -103, -18, -94);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = TH.rim;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-17.5, -70); ctx.lineTo(-22.5, -97); ctx.stroke();
+    ctx.fillStyle = '#F5F7FA';
+    rr(-8, -110, 16, 4, 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 8px system-ui, -apple-system, "Segoe UI", sans-serif';
+    var jn = strikerInfo().name.toUpperCase(), jw = ctx.measureText(jn).width;
+    ctx.save();
+    if (jw > 30) ctx.scale(30 / jw, 1);
+    ctx.fillText(jn, 0, -99);
+    ctx.restore();
+    ctx.font = '600 28px Teko, "Arial Narrow", Impact, sans-serif';
+    ctx.fillText(String(strikerInfo().num), 0, -81);
+
+    // helmet with neck guard and vents
+    ctx.fillStyle = '#0D2344';
+    rr(-10, -115, 20, 9, 3);
+    ctx.fillStyle = '#123A6E';
+    circle(0, -124, 15);
+    ctx.fillRect(-15, -124, 30, 7);
+    ctx.fillStyle = '#0B2547';
+    ctx.beginPath(); ctx.arc(0, -124, 15, -Math.PI / 2, Math.PI / 2); ctx.lineTo(0, -117); ctx.fill();
+    ctx.fillRect(0, -124, 15, 7);
+    ctx.fillStyle = '#2A5696';
+    ctx.beginPath();
+    ctx.arc(0, -124, 12, Math.PI * 1.15, Math.PI * 1.55);
+    ctx.lineTo(0, -124);
+    ctx.fill();
+    ctx.fillStyle = '#0E2F5A';
+    rr(-2, -138, 4, 14, 2);
+    ctx.strokeStyle = '#A4B0BB';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-15, -121); ctx.lineTo(-17, -112); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(15, -121); ctx.lineTo(17, -112); ctx.stroke();
+
+    // arms to the hands
+    var hx = 21, hy = -74;
+    var sk = strikerInfo().look.skin;
+    arm2(-19, -102, -4, -84, hx - 3, hy, KB.jersey, sk);
+    arm2(19, -102, 25, -88, hx + 2, hy, KB.dark, shade(sk, 0.8));
+
+    // bat
+    var ang = batAngle();
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#F4F6F8';
+    rr(-7, -7, 14, 14, 4);
+    ctx.fillStyle = KB.jersey;
+    ctx.fillRect(-7, -1, 14, 3);
+    ctx.fillStyle = '#B3262E';
+    rr(-2.6, 6, 5.2, 13, 2);
+    ctx.fillStyle = '#7E1A20';
+    for (var g = 0; g < 4; g++) ctx.fillRect(-2.6, 8 + g * 3, 5.2, 1);
+    ctx.fillStyle = '#E8CB96';
+    rr(-6.5, 18, 13, 48, 3);
+    ctx.fillStyle = '#C9A46A';
+    ctx.fillRect(-6.5, 21, 2.2, 43);
+    ctx.fillRect(4.3, 21, 2.2, 43);
+    ctx.fillStyle = KB.jersey;
+    rr(-4, 25, 8, 10, 1.5);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(-2.5, 29, 5, 1.6);
+    ctx.fillStyle = '#B8925A';
+    ctx.fillRect(-6.5, 62, 13, 4);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawBall(b) {
+    var g = proj(b.d, b.u, 0), p = proj(b.d, b.u, b.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(g.x, g.y, Math.max(1.2, 5 * g.s), Math.max(0.6, 2 * g.s), 0, 0, Math.PI * 2); ctx.fill();
+    var r = Math.max(1.6, 5 * p.s);
+    ctx.fillStyle = C.ball;
+    circle(p.x, p.y, r);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    circle(p.x - r * 0.35, p.y - r * 0.35, r * 0.28);
+  }
+
+  function drawCallout() {
+    var c = G.callout;
+    if (!c) return;
+    var k = clamp((clock - c.t0) / 220, 0, 1);
+    var sc = reduceMotion ? 1 : 1 + 0.5 * (1 - k);
+    var fade = clamp((Math.min(G.afterUntil, c.until || Infinity) - clock) / 250, 0, 1);
+    if (fade <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(LW / 2, 165);
+    ctx.scale(sc, sc);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var big = c.text.length <= 5;
+    ctx.font = '600 ' + (big ? 76 : 52) + 'px Teko, Impact, "Arial Narrow", sans-serif';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = 'rgba(5,10,18,0.85)';
+    ctx.strokeText(c.text, 0, 0);
+    ctx.fillStyle = c.color;
+    ctx.fillText(c.text, 0, 0);
+    if (c.sub) {
+      ctx.font = '600 16px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeText(c.sub, 0, big ? 44 : 36);
+      ctx.fillStyle = C.text;
+      ctx.fillText(c.sub, 0, big ? 44 : 36);
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    var shk = !reduceMotion && clock - G.shakeT < 450 ? (1 - (clock - G.shakeT) / 450) * 5 : 0;
+    var zm = settings.zoom || 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = TH.sky[0];
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(S, 0, 0, S, rand(-shk, shk) * S, rand(-shk, shk) * S);
+    if (zm !== 1) { ctx.translate(CX, 265); ctx.scale(zm, zm); ctx.translate(-CX, -265); }
+    drawBackground();
+    drawStumps(1, -1);
+
+    // bowler and fielders, far to near
+    var people = [];
+    var K = kits();
+    var fl = G.flight && !G.flight.done ? G.flight : null;
+    G.fielders.forEach(function (f, i) {
+      var running = fl && fl.fielder === i;
+      var pose = running ? 'run' : (G.phase === 'runup' || G.phase === 'delivery') ? 'ready' : 'stand';
+      people.push({ d: f.d, u: f.u, o: { jersey: K.field.jersey, dark: K.field.dark, pose: pose, phase: clock / 55 + i, arm: null, look: G.batTeam === 'cpu' ? BAT_LOOKS[(i + 2) % 8] : CPU_LOOKS[i], armsUp: !!(G.celebrate && G.celebrate.who === 'bowl') } });
+    });
+    var bd = 1.45, arm = null, bpose = 'stand';
+    if (G.phase === 'runup') {
+      var rk = clamp((clock - G.runStart) / (G.bowlerHuman ? 1400 : DIFF[settings.diff].run), 0, 1);
+      bd = lerp(1.45, 1.04, rk);
+      bpose = rk < 0.85 ? 'run' : 'stand';
+      arm = rk < 0.8 ? 0.5 * Math.sin(rk * 16) : lerp(0, Math.PI, (rk - 0.8) / 0.2);
+    } else if (G.del) {
+      bd = 1.04;
+      arm = Math.PI + clamp((clock - G.del.start) / 220, 0, 1) * Math.PI;
+    }
+    people.push({ d: bd, u: 8, o: { jersey: K.field.jersey, dark: K.field.dark, pose: bpose, phase: clock / 60, arm: arm, look: G.batTeam === 'cpu' ? BAT_LOOKS[7] : CPU_LOOKS[6], armsUp: !!(G.celebrate && G.celebrate.who === 'bowl') } });
+    var ns = G.order ? G.order[G.nonStriker] : { num: SQUAD[1][1], look: BAT_LOOKS[1] };
+    if (G.run && clock >= G.run.start) {
+      var rt = clock - G.run.start;
+      var leg = clamp(Math.floor(rt / RUN_LEG), 0, G.run.legs - 1);
+      var lk = rt < 0 ? 0 : clamp((rt - leg * RUN_LEG) / RUN_LEG, 0, 1);
+      var finished = rt >= G.run.legs * RUN_LEG;
+      var awayA = leg % 2 === 0;                     // striker heads away from camera on odd legs
+      var dA = awayA ? lerp(0.08, 0.92, lk) : lerp(0.92, 0.08, lk);
+      if (rt < 0) dA = 0.08;
+      var dB = 1 - dA;
+      var nA = G.order[G.run.a].num, nB = G.order[G.run.b].num;
+      var poseR = finished || rt < 0 ? 'stand' : 'run';
+      people.push({ d: dA, u: -30, o: { jersey: K.bat.jersey, dark: K.bat.dark, pose: poseR, phase: clock / 50, batter: true, back: finished ? dA < 0.5 : awayA, num: nA, look: G.order[G.run.a].look, armsUp: !!(finished && G.celebrate && G.celebrate.who === 'bat' && G.celebrate.id === G.run.a) } });
+      people.push({ d: dB, u: 30, o: { jersey: K.bat.jersey, dark: K.bat.dark, pose: poseR, phase: clock / 50 + 1.5, batter: true, back: finished ? (dB < 0.5) : !awayA, num: nB, look: G.order[G.run.b].look, armsUp: !!(finished && G.celebrate && G.celebrate.who === 'bat' && G.celebrate.id === G.run.b) } });
+    } else {
+      people.push({ d: 0.95, u: -30, o: { jersey: K.bat.jersey, dark: K.bat.dark, pose: 'stand', phase: clock / 90, batter: true, back: false, num: ns.num, look: ns.look, armsUp: !!(G.celebrate && G.celebrate.finale && G.celebrate.who === 'bat') } });
+    }
+    people.sort(function (a, b) { return b.d - a.d; });
+    people.forEach(function (pp) { drawPerson(proj(pp.d, pp.u, 0), pp.o); });
+
+
+    var showDel = G.del && !G.del.hidden;
+    var db = showDel ? ballAt(G.del, G.del.t) : null;
+    if (db && db.d > G.bat.d) drawBall(db);
+    if (!G.run || clock < G.run.start) drawBatter();
+    if (db && db.d <= G.bat.d && db.d >= 0) drawBall(db);
+    drawStumps(0, G.stumpsT);
+    if (db && db.d < 0) drawBall(db);
+
+    if (G.flight) {
+      var f = G.flight;
+      var k = clamp((clock - f.start) / f.dur, 0, 1);
+      var fp = flightPos(f, k);
+      if (!(f.outcome.runs === 6 && k >= 1)) drawBall(fp);
+    }
+
+    // mist and snow haze thickens with distance
+    if (TH.fog) {
+      var fg = ctx.createLinearGradient(0, 30, 0, 360);
+      fg.addColorStop(0, 'rgba(' + TH.fog + ',' + TH.fogA + ')');
+      fg.addColorStop(0.45, 'rgba(' + TH.fog + ',' + (TH.fogA * 0.45) + ')');
+      fg.addColorStop(1, 'rgba(' + TH.fog + ',0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(-LW, -LH, LW * 3, LH * 3);
+    }
+
+    // everything below is drawn in screen space, unaffected by camera zoom
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    if (TH.snow) drawSnow();
+    if (G.label && (G.phase === 'delivery' || G.phase === 'flight' || G.phase === 'after')) {
+      ctx.font = '600 14px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = TH.label;
+      ctx.fillText(G.label, LW / 2, 14);
+    }
+    if (G.dimT && clock - G.dimT < 3200) {
+      ctx.fillStyle = 'rgba(4,8,16,' + (0.45 * clamp((clock - G.dimT) / 600, 0, 1)) + ')';
+      ctx.fillRect(-10, -10, LW + 20, LH + 20);
+    }
+    drawCallout();
+    drawFX();
+    if (clock - G.flashT < 600) {
+      ctx.fillStyle = 'rgba(255,60,80,' + (0.32 * (1 - (clock - G.flashT) / 600)) + ')';
+      ctx.fillRect(-10, -10, LW + 20, LH + 20);
+    }
+
+    if (G.hint && clock < G.hintUntil) {
+      ctx.font = '600 15px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = C.led;
+      ctx.fillText(G.hint, LW / 2, 250);
+    }
+  }
+
+  function drawSnow() {
+    var n = reduceMotion ? 50 : 160;
+    while (SNOW.length < n) SNOW.push({ x: rand(0, 1), y: rand(0, 1), r: rand(0.8, 2.3), v: rand(18, 48), w: rand(0, 6) });
+    var s = frameDt / 1000;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (var i = 0; i < n; i++) {
+      var f = SNOW[i];
+      f.y += (f.v * s) / LH;
+      f.w += s * 1.3;
+      if (f.y > 1.02) { f.y = -0.02; f.x = rand(0, 1); }
+      circle(f.x * LW + Math.sin(f.w) * 6, f.y * LH, f.r);
+    }
+  }
+
+  function resize() {
+    var r = cv.getBoundingClientRect();
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.max(240, Math.round(r.width * dpr));
+    var h = Math.max(240, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    S = h / LH;
+    LW = Math.max(360, w / S);
+    CX = LW / 2;
+  }
+
+  function frame(ts) {
+    if (!lastReal) lastReal = ts;
+    var dt = Math.min(ts - lastReal, 50);
+    lastReal = ts;
+    if (!paused) clock += dt;
+    frameDt = paused ? 0 : dt;
+    update();
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= HUD ================= */
+  function ov(b) { return Math.floor(b / 6) + '.' + (b % 6); }
+  // split bar: each batter's share of the partnership, plus extras
+  function partBar(p) {
+    var tot = Math.max(1, p.runs), ex = Math.max(0, p.runs - p.ra - p.rb);
+    return '<span class="pbar"><i style="width:' + (p.ra / tot * 100) + '%"></i><i class="x" style="width:' + (ex / tot * 100) + '%"></i><i class="b" style="width:' + (p.rb / tot * 100) + '%"></i></span>';
+  }
+  function partStrip(p, order) {
+    return '<div class="ps"><span class="ps-l">Partnership <b>' + p.runs + '</b> <small>(' + p.balls + ')</small></span>' +
+      '<span class="ps-end a">' + order[p.a].name + ' <b>' + p.ra + '</b></span>' + partBar(p) +
+      '<span class="ps-end b"><b>' + p.rb + '</b> ' + order[p.b].name + '</span></div>';
+  }
+  // scorecard row: left batter, the stand in the middle, right batter
+  function partRow(p, order, label) {
+    var A = order[p.a], B = order[p.b];
+    return '<div class="prow">' +
+      '<span class="pw">' + label + '</span>' +
+      '<span class="pside l">' + portraitImg(A, 26) + '<span><b>' + A.name + '</b><small><em>' + p.ra + '</em> (' + (p.ba || 0) + ')</small></span></span>' +
+      '<span class="pmid"><span class="ptot">' + p.runs + (p.open ? '*' : '') + ' <small>(' + p.balls + ')</small></span>' + partBar(p) +
+      (p.open ? '<small class="live">unbroken</small>' : '') + '</span>' +
+      '<span class="pside r"><span><b>' + B.name + '</b><small><em>' + p.rb + '</em> (' + (p.bb || 0) + ')</small></span>' + portraitImg(B, 26) + '</span>' +
+      '</div>';
+  }
+  function hud() {
+    document.getElementById('runs').textContent = G.runs + '/' + G.wkts;
+    document.getElementById('runsLab').innerHTML = G.twoP ? sideName(G.batTeam) + ' batting' : (G.batTeam === 'cpu' ? 'Computer batting' : 'You');
+    var crr = G.balls ? (G.runs / G.balls * 6).toFixed(1) : '0.0';
+    document.getElementById('overs').textContent = ov(G.balls) + ' of ' + G.overs + ' ov \u00b7 RR ' + crr;
+    document.getElementById('tgtLab').textContent = G.target ? 'Target ' + G.target : 'Target';
+    var need = document.getElementById('need');
+    if (!G.target) need.textContent = '-';
+    else if (G.runs >= G.target) need.textContent = 'Chased!';
+    else need.textContent = (G.target - G.runs) + ' off ' + (G.overs * 6 - G.balls);
+    var leftB = G.overs * 6 - G.balls, needR = G.target - G.runs;
+    var rrr = G.target && leftB > 0 && needR > 0 ? (needR / leftB * 6).toFixed(1) : '-';
+    document.getElementById('wkts').textContent = 'Wkts left ' + (G.maxW - G.wkts) + ' \u00b7 Req RR ' + rrr;
+    if (G.inMatch && G.bowlerHuman && G.bowl && !G.target) {
+      var bw = G.bowl, econ = bw.balls ? (bw.runs / bw.balls * 6).toFixed(1) : '0.0';
+      document.getElementById('tgtLab').innerHTML = G.twoP ? sideName(G.batTeam === 'you' ? 'cpu' : 'you') + ' bowling' : 'Your bowling';
+      need.textContent = bw.wkts + '-' + bw.runs + ' (' + ov(bw.balls) + ')';
+      document.getElementById('wkts').textContent = 'Econ ' + econ + ' \u00b7 Dots ' + bw.dots + (bw.wides ? ' \u00b7 Wd ' + bw.wides : '');
+    }
+    var bh = '';
+    if (G.order) {
+      [G.striker, G.nonStriker].forEach(function (idx, j) {
+        var b = G.order[idx];
+        bh += '<div class="bt' + (j === 0 ? ' on' : '') + '"><span class="who">' + portraitImg(b, 30) + '<span class="bn">' + (j === 0 ? '<span class="mark">\u25B6 </span>' : '') +
+          b.name + ' <small>#' + b.num + '</small></span></span><span class="bs">' + b.runs + ' <small>(' + b.balls + ')</small></span></div>';
+      });
+    } else {
+      var b0 = { name: SQUAD[0][0], num: SQUAD[0][1], look: BAT_LOOKS[0] }, b1 = { name: SQUAD[1][0], num: SQUAD[1][1], look: BAT_LOOKS[1] };
+      bh = '<div class="bt on"><span class="who">' + portraitImg(b0, 30) + '<span class="bn"><span class="mark">\u25B6 </span>' + b0.name + '</span></span><span class="bs">0 <small>(0)</small></span></div>' +
+        '<div class="bt"><span class="who">' + portraitImg(b1, 30) + '<span class="bn">' + b1.name + '</span></span><span class="bs">0 <small>(0)</small></span></div>';
+    }
+    if (G.order && G.part && G.inMatch) bh += partStrip(G.part, G.order);
+    document.getElementById('batters').innerHTML = bh;
+    var ch = '<h3>Commentary</h3>';
+    if (G.comm && G.comm.length) {
+      ch += '<ol>';
+      G.comm.forEach(function (c) {
+        ch += '<li><span class="o">' + c.o + '</span><span><b class="' + c.cls + '">' + c.t + '</b> ' + c.who + (c.sub ? ' \u00b7 ' + c.sub : '') + '</span></li>';
+      });
+      ch += '</ol>';
+    } else {
+      ch += '<p class="empty">' + (G.inMatch ? 'Ball-by-ball updates appear here.' : settings.overs + ' over' + (settings.overs > 1 ? 's' : '') + ', ' + settings.players + ' players per side, ' + settings.diff + '.') + '</p>';
+    }
+    document.getElementById('comm').innerHTML = ch;
+    var box = document.getElementById('balls');
+    var html = '';
+    for (var i = 0; i < Math.max(6, G.thisOver.length); i++) {
+      var v = G.thisOver[i];
+      if (v === undefined) html += '<span class="ball-chip empty"></span>';
+      else html += '<span class="ball-chip r' + v + '">' + (v === '0' ? '\u2022' : v) + '</span>';
+    }
+    box.innerHTML = html;
+  }
+
+  var COMPASS_TOUCH = [['hook', '\u2196 Hook'], ['loft', '\u2191 Loft'], ['upper', '\u2197 Upper cut'],
+    ['pull', '\u2190 Pull'], ['drive', 'Tap: Drive'], ['cut', 'Cut \u2192'],
+    ['sweep', '\u2199 Sweep'], ['defend', '\u2193 Defend'], ['reverse', 'Reverse \u2198']];
+  var COMPASS_KEYS = [['hook', 'Shift+\u2190 Hook'], ['loft', '\u2191 Loft'], ['upper', 'Shift+\u2192 Upper cut'],
+    ['pull', '\u2190 Pull'], ['drive', 'Space: Drive'], ['cut', '\u2192 Cut'],
+    ['sweep', 'Q Sweep'], ['defend', '\u2193 Defend'], ['reverse', 'E Reverse']];
+  function setHitbar() {
+    var list = touchLike ? COMPASS_TOUCH : COMPASS_KEYS;
+    var h = '<div class="compass" aria-hidden="true">';
+    list.forEach(function (it) { h += '<span data-shot="' + it[0] + '"' + (it[0] === 'drive' ? ' class="c"' : '') + '>' + it[1] + '</span>'; });
+    h += '</div>';
+    hitbar.innerHTML = h;
+    hitbar.setAttribute('aria-label', touchLike ? 'Hit zone: tap to drive, swipe for other shots' : 'Shot keys');
+    document.getElementById('mvLabel').textContent = touchLike ? 'Move' : 'WASD';
+  }
+  function lightShot(style) {
+    var el = hitbar.querySelector('[data-shot="' + style + '"]');
+    if (!el) return;
+    el.classList.add('on');
+    setTimeout(function () { el.classList.remove('on'); }, 450);
+  }
+  function flashHint(text) { G.hint = text; G.hintUntil = clock + 700; }
+
+  /* ================= Overlays ================= */
+  var FINGER = '<svg class="finger" viewBox="0 0 28 52" aria-hidden="true">' +
+    '<path d="M3 13 a11 11 0 0 1 22 0 V48 a3 3 0 0 1 -3 3 H6 a3 3 0 0 1 -3 -3 Z" fill="#F4F6F8" stroke="#0B1622" stroke-width="2.2"/>' +
+    '<rect x="8.5" y="5" width="11" height="9" rx="4" fill="none" stroke="#0B1622" stroke-width="1.4" opacity="0.55"/></svg>';
+
+  function oversNote(o) {
+    var mins = Math.max(1, Math.round(o * 6 * 3.2 / 60));
+    var per = settings.mode === 'chase' ? 1 : 2;
+    var t = o <= 2 ? 'Quick game' : o <= 6 ? 'Classic turf match' : o <= 10 ? 'Long match' : 'Full T20';
+    return t + ', about ' + mins * per + ' min' + (mins * per === 1 ? '' : 's');
+  }
+  function segHTML(key, label, opts) {
+    var h = '<div class="opt"><span class="gl">' + label + '</span><div class="seg' + (opts.length > 4 ? ' many' : '') + '" role="radiogroup" aria-label="' + label + '">';
+    opts.forEach(function (o) {
+      h += '<button type="button" role="radio" data-key="' + key + '" data-val="' + o[0] + '" aria-checked="' + (String(settings[key]) === String(o[0])) + '">' + o[1] + '</button>';
+    });
+    return h + '</div></div>';
+  }
+
+  function showOverlay(kind) {
+    var h = '';
+    if (kind === 'home') {
+      h = '<div class="card">' +
+        '<div class="logo">Turf <b>Cricket</b></div>' +
+        '<p class="small">Chase the target under the lights.</p>' +
+        segHTML('overs', 'Overs', [[1, '1'], [2, '2'], [3, '3'], [5, '5'], [6, '6'], [10, '10'], [20, '20']]) +
+        '<p class="small" id="oversNote">' + oversNote(settings.overs) + '</p>' +
+        segHTML('mode', 'Match', [['full', 'Full match'], ['chase', 'Quick chase'], ['2p', '2 players']]) +
+        segHTML('players', 'Players per side', [[5, '5'], [6, '6'], [8, '8']]) +
+        segHTML('diff', 'Difficulty', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]) +
+        '<button class="btn primary" data-act="play" type="button">Play</button>' +
+        '<button class="link" data-act="tour" type="button">How to play</button>' +
+        (stats.played ? '<p class="small">Chases won: ' + stats.won + ' of ' + stats.played + '</p>' : '') +
+        '</div>';
+    } else if (kind === 'tour') {
+      h = '<div class="card"><h2>How to play</h2>' +
+        '<div class="demo" aria-hidden="true"><div class="pitch"></div><div class="dball"></div>' +
+        (touchLike ? '<span class="touch"><span class="ripple"></span>' + FINGER + '</span>' : '') +
+        '<span class="say">' + (touchLike ? 'Tap!' : 'Space!') + '</span></div>' +
+        '<ul class="tips">' +
+        '<li>' + (touchLike ? 'Tap the hit zone or field' : 'Press Space') + ' as the ball reaches your bat to drive.</li>' +
+        '<li>' + (touchLike ? 'Swipe in any of 8 directions' : 'Use the shot keys under the field') + ' for pull, cut, loft, hook, upper cut, sweep, reverse sweep or defence.</li>' +
+        '<li>' + (touchLike ? 'Use the Move pad' : 'Use W A S D') + ' to step forward, back or across before the ball arrives.</li>' +
+        '<li>Pick the right shot: pull bouncers, drive full balls, sweep spin. Step out and miss, and you can be stumped.</li></ul>' +
+        '<button class="btn primary" data-act="tourdone" type="button">Got it</button></div>';
+    } else if (kind === 'twointro') {
+      h = '<div class="card"><h2>2 players</h2>' +
+        '<div class="names"><label>Bats first<input id="p1name" maxlength="14" value="' + esc(settings.p1) + '" autocomplete="off"></label>' +
+        '<label>Bowls first<input id="p2name" maxlength="14" value="' + esc(settings.p2) + '" autocomplete="off"></label></div>' +
+        '<ul class="tips">' +
+        (touchLike
+          ? '<li><b>Bowler</b> uses the panel under the field: delivery, line, Bowl, then Release in the green.</li><li><b>Batter</b> taps or swipes on the field when the ball arrives.</li><li>Sit side by side and share the phone. Swap roles at the innings break.</li>'
+          : '<li><b>Bowler:</b> keys 1-5 for the delivery, Z X C for the line, B to bowl and release.</li><li><b>Batter:</b> Space and arrow keys for shots, W A S D to move.</li><li>Share the keyboard. Swap roles at the innings break.</li>') +
+        '</ul>' +
+        '<button class="btn primary" data-act="twostart" type="button">Start match</button><button class="link" data-act="quit" type="button">Quit to main menu</button></div>';
+    } else if (kind === 'bowlintro') {
+      h = '<div class="card"><h2>You bowl first</h2>' +
+        '<ul class="tips">' +
+        '<li>Pick a <b>delivery</b> and a <b>line</b> below the field' + (touchLike ? '' : ' (keys 1-5 and \u2190 \u2193 \u2192)') + '.</li>' +
+        '<li>Tap <b>Bowl</b>' + (touchLike ? ' (or the field)' : ' (or Space)') + ' to start the run-up, then tap again to stop the needle. Green means on target.</li>' +
+        '<li>Miss the green and the ball goes loose: yorkers become full tosses, bouncers sit up, and way off means a wide.</li>' +
+        '<li>Mix it up: bouncers for hookers, yorkers at the death, spin to tempt the big shot.</li></ul>' +
+        '<p class="small">' + G.order.length + ' batters, ' + G.overs + ' over' + (G.overs > 1 ? 's' : '') + '. Then you chase what they score.</p>' +
+        '<button class="btn primary" data-act="bowlstart" type="button">Start bowling</button><button class="link" data-act="quit" type="button">Quit to main menu</button></div>';
+    } else if (kind === 'break') {
+      var fb = G.first.bowl, fe = fb.balls ? (fb.runs / fb.balls * 6).toFixed(1) : '0.0';
+      var firstName = G.twoP ? esc(settings.p1) : 'Computer', bowlName = G.twoP ? esc(settings.p2) + '\u2019s bowling' : 'Your bowling';
+      h = '<div class="card"><p class="small">Innings break</p>' +
+        '<div class="score-big">' + G.first.runs + '/' + G.first.wkts + '</div>' +
+        '<p class="small">' + firstName + ' in ' + ov(G.first.balls) + ' overs</p>' +
+        (G.twoP ? '<p><b>Swap!</b> ' + esc(settings.p2) + ' bats now and ' + esc(settings.p1) + ' bowls.</p>' : '') +
+        battingCard(G.first.order) +
+        '<div class="potm"><div><small>' + bowlName + '</small><b>' + fb.wkts + '-' + fb.runs + ' (' + ov(fb.balls) + ')</b><span>Economy ' + fe + ' \u00b7 ' + fb.dots + ' dots' + (fb.wides ? ' \u00b7 ' + fb.wides + ' wide' + (fb.wides > 1 ? 's' : '') : '') + '</span></div></div>' +
+        '<button class="link" data-act="scorecard" type="button">Full scorecard</button>' +
+        '<h2>Target ' + G.target + '</h2>' +
+        '<button class="btn primary" data-act="chase" type="button">Start chase</button><button class="link" data-act="quit" type="button">Quit to main menu</button></div>';
+    } else if (kind === 'target') {
+      var cpu = G.cpu, chips = '';
+      cpu.log.forEach(function (v) { chips += '<span class="ball-chip r' + v + '">' + (v === '0' ? '\u2022' : v) + '</span>'; });
+      h = '<div class="card">' +
+        '<p class="small">Computer batted first</p>' +
+        '<div class="score-big">' + cpu.runs + '/' + cpu.wkts + '</div>' +
+        '<p class="small">in ' + ov(cpu.balls) + ' overs. Their last over:</p>' +
+        '<div class="balls" style="margin:0">' + chips + '</div>' +
+        '<h2>Target ' + G.target + '</h2>' +
+        '<p>You need ' + G.target + ' from ' + (G.overs * 6) + ' balls with ' + G.maxW + ' wickets.</p>' +
+        '<button class="btn primary" data-act="chase" type="button">Start chase</button><button class="link" data-act="quit" type="button">Quit to main menu</button></div>';
+    } else if (kind === 'pause') {
+      h = '<div class="card"><h2>Paused</h2>' +
+        '<p>' + G.runs + '/' + G.wkts + ', need ' + Math.max(0, G.target - G.runs) + ' from ' + (G.overs * 6 - G.balls) + ' balls</p>' +
+        '<div class="row"><button class="btn primary" data-act="resume" type="button">Resume</button>' +
+        '<button class="btn" data-act="quit" type="button">Quit</button></div>' +
+        '<button class="link" data-act="scorecard" type="button">Full scorecard</button></div>';
+    } else if (kind === 'result') {
+      var won = G.result === 'won', tie = G.result === 'tie';
+      var head = won ? 'You won!' : tie ? 'It\u2019s a tie!' : 'Computer won';
+      if (G.twoP) head = tie ? 'It\u2019s a tie!' : esc(won ? settings.p2 : settings.p1) + ' wins!';
+      var sub;
+      if (won) {
+        var wl = G.maxW - G.wkts, bl = G.overs * 6 - G.balls;
+        sub = (G.twoP ? esc(settings.p2) + ' won by ' : 'Won by ') + wl + ' wicket' + (wl === 1 ? '' : 's') + (bl ? ' with ' + bl + ' ball' + (bl === 1 ? '' : 's') + ' to spare' : ' off the last ball');
+      } else if (tie) {
+        sub = 'Scores level on ' + G.runs;
+      } else {
+        var by = G.target - 1 - G.runs;
+        sub = (G.wkts >= G.maxW ? 'All out. ' : '') + (G.twoP ? esc(settings.p1) + ' won by ' : 'Lost by ') + by + ' run' + (by === 1 ? '' : 's');
+      }
+      var sr = G.balls ? Math.round(G.runs / G.balls * 100) : 0;
+      var EL = G.endLine || { line: '', good: true };
+      h = '<div class="card"><h2 class="' + (EL.good ? 'win' : 'loss') + '">' + head + '</h2><p>' + sub + '</p>' +
+        (EL.line ? '<p class="quip">\u201C' + EL.line + '\u201D</p>' : '') +
+        '<div class="score-big">' + G.runs + '/' + G.wkts + '</div>' +
+        playerOfMatch() +
+        '<div class="stats">' +
+        '<div class="stat"><b>' + G.balls + '</b><span>Balls faced</span></div>' +
+        '<div class="stat"><b>' + sr + '</b><span>Strike rate</span></div>' +
+        '<div class="stat"><b>' + G.fours + ' / ' + G.sixes + '</b><span>Fours / sixes</span></div>' +
+        '<div class="stat"><b>' + G.perfects + '</b><span>Perfect hits</span></div></div>' +
+        battingCard(G.order) +
+        '<button class="btn" data-act="scorecard" type="button">Full scorecard</button>' +
+        (G.first && G.twoP ? '<p class="small">' + esc(settings.p1) + ' made ' + G.first.runs + '/' + G.first.wkts + ' \u00b7 ' + esc(settings.p2) + ' bowled ' + G.first.bowl.wkts + '-' + G.first.bowl.runs +
+          (G.bowl ? ' \u00b7 ' + esc(settings.p1) + ' bowled ' + G.bowl.wkts + '-' + G.bowl.runs : '') + '</p>' : '') +
+        (G.first && !G.twoP ? '<p class="small">Your bowling: ' + G.first.bowl.wkts + '-' + G.first.bowl.runs + ' (' + ov(G.first.bowl.balls) + ') \u00b7 Computer made ' + G.first.runs + '/' + G.first.wkts + '</p>' : '') +
+        '<div class="row"><button class="btn primary" data-act="again" type="button">' + (G.twoP || G.result !== 'won' ? 'Rematch' : 'Play again') + '</button>' +
+        '<button class="btn" data-act="share" type="button">Share</button></div>' +
+        '<button class="btn" data-act="menu" type="button">Main menu</button>' +
+        '<p class="small">Change overs, players, difficulty or match type from the main menu.</p></div>';
+    }
+    overlay.innerHTML = h;
+    overlay.hidden = false;
+    var primary = overlay.querySelector('.primary');
+    if (primary && !touchLike) { try { primary.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function playerOfMatch() {
+    var best = null;
+    G.order.forEach(function (b) {
+      if (!b.batted || b.runs === 0) return;
+      if (!best || b.runs > best.runs || (b.runs === best.runs && b.balls < best.balls)) best = b;
+    });
+    if (!best) return '';
+    return '<div class="potm">' + portraitImg(best, 72, 'pt-xl') + '<div><small>Top scorer</small><b>' + best.name + ' #' + best.num +
+      '</b><span>' + best.runs + ' (' + best.balls + ')' + (best.out ? '' : ' not out') + '</span></div></div>';
+  }
+  /* ----- full scorecard: every batter, bowling figures, fall of wickets ----- */
+  var sheet = document.getElementById('sheet'), sheetCard = document.getElementById('sheetCard');
+  var sheetPaused = false, sheetTab = 0;
+  function inningsList() {
+    var list = [];
+    if (G.first) {
+      list.push({ label: G.first.twoP ? esc(G.first.side === 'you' ? settings.p1 : settings.p2) : (G.first.side === 'cpu' ? 'Computer' : 'You'),
+        runs: G.first.runs, wkts: G.first.wkts, balls: G.first.balls, order: G.first.order, fig: G.first.fig, fow: G.first.fow, parts: G.first.parts,
+        bowler: G.first.twoP ? esc(G.first.side === 'you' ? settings.p2 : settings.p1) : (G.first.bowlerHuman ? 'You' : 'Computer'), live: false });
+    } else if (G.cpu && G.target && !G.twoP && G.order && G.batTeam === 'you') {
+      list.push({ label: 'Computer', runs: G.cpu.runs, wkts: G.cpu.wkts, balls: G.cpu.balls, sim: true });
+    }
+    if (G.order && (G.inMatch || G.result)) {
+      list.push({ label: sideName(G.batTeam), runs: G.runs, wkts: G.wkts, balls: G.balls, order: G.order, fig: G.fig, fow: G.fow,
+        parts: (G.parts || []).concat(G.part ? [G.part] : []),
+        bowler: G.twoP ? sideName(G.batTeam === 'you' ? 'cpu' : 'you') : (G.bowlerHuman ? 'You' : 'Computer'), live: G.inMatch });
+    }
+    return list;
+  }
+  var scOpen = { bat: true, part: false, fow: false, bowl: true };
+  try { var so = JSON.parse(localStorage.getItem('turf-sc-open') || 'null'); if (so) for (var k in scOpen) if (typeof so[k] === 'boolean') scOpen[k] = so[k]; } catch (e) {}
+  function section(key, title, summary, body) {
+    return '<details class="sc-det" data-sec="' + key + '"' + (scOpen[key] ? ' open' : '') + '><summary><span class="st">' + title + '</span>' +
+      '<span class="ss">' + summary + '</span><span class="chev" aria-hidden="true"></span></summary><div class="sc-in">' + body + '</div></details>';
+  }
+  function inningsHTML(inn) {
+    if (inn.sim) {
+      return '<p class="sc-line">' + inn.label + ' made <b>' + inn.runs + '/' + inn.wkts + '</b> in ' + ov(inn.balls) +
+        ' overs.</p><p class="sc-line"><span>In Quick chase the first innings is simulated, so there are no individual scores. Play a Full match to bowl it yourself.</span></p>';
+    }
+    var h = '', bt = '<table class="sct"><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>';
+    var yet = [];
+    inn.order.forEach(function (b, i) {
+      if (!b.batted) { yet.push(b.name); return; }
+      var atCrease = inn.live && !b.out && (i === G.striker || i === G.nonStriker);
+      var status = b.out ? b.how : (atCrease ? (i === G.striker ? 'batting, on strike' : 'batting') : 'not out');
+      var sr = b.balls ? Math.round(b.runs / b.balls * 100) : 0;
+      var badge = b.runs >= 100 ? ' <span class="ms-b">100</span>' : (b.runs >= 50 ? ' <span class="ms-b">50</span>' : '');
+      bt += '<tr class="' + (atCrease && i === G.striker ? 'on' : '') + '"><td class="nm"><span class="who">' + portraitImg(b, 28) +
+        '<span>' + b.name + ' <span style="color:var(--muted)">#' + b.num + '</span>' + (b.out ? '' : '*') + badge +
+        '<small class="' + (atCrease ? 'live' : '') + '">' + status + '</small></span></span></td>' +
+        '<td><b class="r">' + b.runs + '</b></td><td>' + b.balls + '</td><td>' + b.fours + '</td><td>' + b.sixes + '</td><td>' + sr + '</td></tr>';
+    });
+    bt += '</tbody></table>';
+    var fig = inn.fig || { balls: 0, runs: 0, wkts: 0, dots: 0, wides: 0 };
+    var rr = inn.balls ? (inn.runs / inn.balls * 6).toFixed(2) : '0.00';
+    bt += '<p class="sc-line"><span>Extras</span> ' + fig.wides + (fig.wides ? ' (wd ' + fig.wides + ')' : '') +
+      ' &nbsp; <span>Total</span> <b>' + inn.runs + '/' + inn.wkts + '</b> (' + ov(inn.balls) + ' ov, RR ' + rr + ')</p>';
+    if (yet.length) bt += '<p class="sc-line"><span>Yet to bat:</span> ' + yet.join(', ') + '</p>';
+    var topB = null;
+    inn.order.forEach(function (b) { if (b.batted && (!topB || b.runs > topB.runs)) topB = b; });
+    h += section('bat', 'Batting', inn.runs + '/' + inn.wkts + ' (' + ov(inn.balls) + ')' + (topB && topB.runs ? ' \u00b7 top ' + topB.name + ' ' + topB.runs : ''), bt);
+    if (inn.parts && inn.parts.length) {
+      var ord = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+      var ord = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+      var pt = '<div class="plist">';
+      var bestP = null;
+      inn.parts.forEach(function (p) {
+        if (!bestP || p.runs > bestP.runs) bestP = p;
+        pt += partRow(p, inn.order, ord[p.wkt - 1] || String(p.wkt));
+      });
+      pt += '</div>';
+      h += section('part', 'Partnerships', inn.parts.length + (inn.parts.length === 1 ? ' stand' : ' stands') +
+        (bestP ? ' \u00b7 best ' + bestP.runs + (bestP.open ? '*' : '') + ' (' + inn.order[bestP.a].name + ' & ' + inn.order[bestP.b].name + ')' : ''), pt);
+    }
+    if (inn.fow && inn.fow.length) {
+      h += section('fow', 'Fall of wickets', inn.fow.length + (inn.fow.length === 1 ? ' wicket' : ' wickets'),
+        '<ol class="fowl">' + inn.fow.map(function (f) { return '<li><b>' + f.score + '-' + f.wkt + '</b> ' + f.name + ' <span>(' + f.over + ' ov)</span></li>'; }).join('') + '</ol>');
+    }
+    var econ = fig.balls ? (fig.runs / fig.balls * 6).toFixed(2) : '0.00';
+    h += section('bowl', 'Bowling', inn.bowler + ' ' + fig.wkts + '-' + fig.runs + ' (' + ov(fig.balls) + ')', '<table class="sct"><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th><th>Dots</th><th>Wd</th></tr></thead><tbody>' +
+      '<tr><td class="nm">' + inn.bowler + '</td><td>' + ov(fig.balls) + '</td><td>' + fig.runs + '</td><td><b class="r">' + fig.wkts + '</b></td><td>' + econ + '</td><td>' + fig.dots + '</td><td>' + fig.wides + '</td></tr></tbody></table>');
+    return h;
+  }
+  function renderScorecard() {
+    var list = inningsList();
+    var h = '<div class="sheet-head"><h2 id="scTitle">Scorecard</h2><span class="sc-acts"><button class="link" data-sc="expand" type="button">Expand all</button>' +
+      '<button class="link" data-sc="collapse" type="button">Collapse all</button>' +
+      '<button class="fs-x" data-sc="close" type="button" aria-label="Close scorecard">&times;</button></span></div>';
+    if (!list.length) {
+      h += '<p class="sc-line"><span>No match yet. Start a game and the full scorecard builds up ball by ball.</span></p>';
+    } else {
+      sheetTab = clamp(sheetTab, 0, list.length - 1);
+      if (list.length > 1) {
+        h += '<div class="sc-tabs" role="tablist">';
+        list.forEach(function (inn, i) {
+          h += '<button type="button" role="tab" data-sc="tab" data-i="' + i + '" aria-selected="' + (i === sheetTab) + '">' +
+            (i === 0 ? '1st innings' : '2nd innings') + ' \u00b7 ' + inn.label + '<b>' + inn.runs + '/' + inn.wkts + ' (' + ov(inn.balls) + ')</b></button>';
+        });
+        h += '</div>';
+      }
+      h += inningsHTML(list[sheetTab]);
+    }
+    sheetCard.innerHTML = h;
+  }
+  function openScorecard() {
+    if (inLivePlay() && !paused) { paused = true; sheetPaused = true; pauseBtn.textContent = 'Resume'; }
+    var list = inningsList();
+    sheetTab = Math.max(0, list.length - 1);
+    renderScorecard();
+    sheet.hidden = false;
+    var x = sheetCard.querySelector('[data-sc="close"]');
+    if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeScorecard() {
+    sheet.hidden = true;
+    if (sheetPaused) { sheetPaused = false; paused = false; pauseBtn.textContent = 'Pause'; }
+  }
+  sheetCard.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d || !d.getAttribute) return;
+    var k = d.getAttribute('data-sec');
+    if (!k) return;
+    scOpen[k] = d.open;
+    try { localStorage.setItem('turf-sc-open', JSON.stringify(scOpen)); } catch (err) {}
+  }, true);
+  sheet.addEventListener('click', function (e) {
+    if (e.target === sheet) { closeScorecard(); return; }
+    var t = e.target.closest('[data-sc]');
+    if (!t) return;
+    if (t.getAttribute('data-sc') === 'close') closeScorecard();
+    if (t.getAttribute('data-sc') === 'tab') { sheetTab = Number(t.getAttribute('data-i')); renderScorecard(); }
+    if (t.getAttribute('data-sc') === 'expand' || t.getAttribute('data-sc') === 'collapse') {
+      var open = t.getAttribute('data-sc') === 'expand';
+      for (var k2 in scOpen) scOpen[k2] = open;
+      try { localStorage.setItem('turf-sc-open', JSON.stringify(scOpen)); } catch (err) {}
+      renderScorecard();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!sheet.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); closeScorecard(); }
+  }, true);
+  document.getElementById('scBtn').addEventListener('click', function (e) { ensureAudio(); openScorecard(); if (e.detail) this.blur(); });
+  document.getElementById('batters').addEventListener('click', function () { openScorecard(); });
+
+  function battingCard(order) {
+    var rows = '';
+    order.forEach(function (b) {
+      if (!b.batted) return;
+      var top = b.fours || b.sixes ? ' <span class="how">' + b.fours + 'x4 ' + b.sixes + 'x6</span>' : '';
+      var badge = b.runs >= 100 ? ' <span class="ms-b">100</span>' : (b.runs >= 50 ? ' <span class="ms-b">50</span>' : '');
+      rows += '<tr><td class="pc">' + portraitImg(b, 30) + '</td><td>' + b.name + badge + top + '<br><span class="how">' + (b.out ? b.how : 'not out') + '</span></td><td>' + b.runs + ' (' + b.balls + ')</td></tr>';
+    });
+    return '<table class="bcard">' + rows + '</table>';
+  }
+  function hideOverlay() { overlay.hidden = true; overlay.innerHTML = ''; }
+
+  overlay.addEventListener('click', function (e) {
+    ensureAudio();
+    var segBtn = e.target.closest('[data-key]');
+    if (segBtn) {
+      var key = segBtn.getAttribute('data-key'), val = segBtn.getAttribute('data-val');
+      settings[key] = (key === 'overs' || key === 'players') ? Number(val) : val;
+      save();
+      sfx.click();
+      segBtn.parentNode.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-checked', String(b === segBtn));
+      });
+      if ((key === 'overs' || key === 'players') && !G.inMatch) { G.overs = settings.overs; G.maxW = settings.players - 1; resetBall(); hud(); }
+      var on = document.getElementById('oversNote');
+      if (on && (key === 'overs' || key === 'mode')) on.textContent = oversNote(settings.overs);
+      return;
+    }
+    var t = e.target.closest('[data-act]');
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act === 'play') {
+      var done = false;
+      try { done = localStorage.getItem('turf-tour-done') === '1'; } catch (err) {}
+      if (done) startMatch(); else showOverlay('tour');
+    } else if (act === 'tour') {
+      G.tourFromMenu = true;
+      showOverlay('tour');
+    } else if (act === 'tourdone') {
+      try { localStorage.setItem('turf-tour-done', '1'); } catch (err) {}
+      if (G.tourFromMenu) { G.tourFromMenu = false; showOverlay('home'); } else startMatch();
+    } else if (act === 'scorecard') {
+      openScorecard();
+    } else if (act === 'twostart') {
+      var n1 = document.getElementById('p1name').value.trim(), n2 = document.getElementById('p2name').value.trim();
+      settings.p1 = (n1 || 'Player 1').slice(0, 14);
+      settings.p2 = (n2 || 'Player 2').slice(0, 14);
+      save();
+      hud();
+      beginBowling();
+    } else if (act === 'bowlstart') {
+      beginBowling();
+    } else if (act === 'chase') {
+      beginChase();
+    } else if (act === 'resume') {
+      setPaused(false);
+    } else if (act === 'quit') {
+      setPaused(false);
+      G.inMatch = false; G.phase = 'idle'; G.target = 0;
+      G.runs = 0; G.wkts = 0; G.balls = 0; G.thisOver = [];
+      G.celebs = []; G.celebrate = null; hideCeleb();
+      G.batTeam = 'you'; G.batterHuman = true; G.bowlerHuman = false; G.twoP = false;
+      G.first = null; G.bowl = null; G.order = null; G.ended = false; G.finaleDone = false; G.comm = [];
+      setControls(); hud();
+      resetBall(); hud();
+      showOverlay('home');
+    } else if (act === 'again') {
+      startMatch();
+    } else if (act === 'menu') {
+      G.target = 0; G.runs = 0; G.wkts = 0; G.balls = 0; G.thisOver = [];
+      G.batTeam = 'you'; G.batterHuman = true; G.bowlerHuman = false; G.twoP = false; G.order = null; setControls();
+      resetBall(); hud();
+      showOverlay('home');
+    } else if (act === 'share') {
+      var msg = G.result === 'won'
+        ? 'I chased ' + G.target + ' in Turf Cricket (' + G.overs + ' overs, ' + settings.diff + ')! Can you?'
+        : 'I scored ' + G.runs + '/' + G.wkts + ' chasing ' + G.target + ' in Turf Cricket. Beat that!';
+      if (navigator.share) {
+        navigator.share({ title: 'Turf Cricket', text: msg, url: location.href }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(msg + ' ' + location.href).then(function () { t.textContent = 'Copied!'; }, function () {});
+      }
+    }
+  });
+
+  /* ================= Pause and sound ================= */
+  function setPaused(p) {
+    paused = p;
+    pauseBtn.textContent = p ? 'Resume' : 'Pause';
+    if (p) showOverlay('pause'); else if (overlay.querySelector('[data-act="resume"]')) hideOverlay();
+  }
+  function inLivePlay() { return G.inMatch && G.phase !== 'idle'; }
+  pauseBtn.addEventListener('click', function (e) {
+    ensureAudio();
+    if (inLivePlay()) setPaused(!paused);
+    if (e.detail) pauseBtn.blur();
+  });
+  function syncSound() {
+    soundBtn.textContent = settings.sound ? 'Sound on' : 'Sound off';
+    soundBtn.setAttribute('aria-pressed', String(settings.sound));
+    soundBtn.classList.toggle('off', !settings.sound);
+    if (typeof applyView === 'function' && viewpop) {
+      viewpop.querySelectorAll('[data-vk="sound"]').forEach(function (b) { b.setAttribute('aria-checked', String((b.getAttribute('data-vv') === 'on') === settings.sound)); });
+    }
+  }
+  soundBtn.addEventListener('click', function (e) {
+    settings.sound = !settings.sound;
+    save();
+    syncSound();
+    ensureAudio();
+    sfx.click();
+    if (e.detail) soundBtn.blur();
+  });
+  /* ----- View options: scene, camera zoom, layout, sound ----- */
+  var viewBtn = document.getElementById('viewBtn'), viewpop = document.getElementById('viewpop');
+  function applyView() {
+    TH = THEMES[settings.theme] || THEMES.night;
+    document.body.classList.toggle('compact', settings.panel === 'compact');
+    document.getElementById('zoomVal').textContent = Math.round(settings.zoom * 100) + '%';
+    viewpop.querySelectorAll('[data-vk]').forEach(function (b) {
+      var k = b.getAttribute('data-vk'), v = b.getAttribute('data-vv');
+      var cur = k === 'sound' ? (settings.sound ? 'on' : 'off') : settings[k];
+      b.setAttribute('aria-checked', String(cur === v));
+    });
+    document.getElementById('vpTip').textContent = touchLike
+      ? 'Tip: Compact hides the extra strips so the field fits your screen.'
+      : 'Tip: press + and \u2212 to zoom the camera, and F for full screen.';
+    setTimeout(resize, 30);
+  }
+  function zoomBy(step) {
+    settings.zoom = step === 0 ? 1 : clamp(Math.round((settings.zoom + step * 0.1) * 10) / 10, 0.8, 1.4);
+    save();
+    applyView();
+  }
+  function setView(open) {
+    viewpop.hidden = !open;
+    viewBtn.setAttribute('aria-expanded', String(open));
+  }
+  viewBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setView(viewpop.hidden);
+    if (e.detail) viewBtn.blur();
+  });
+  viewpop.addEventListener('click', function (e) {
+    e.stopPropagation();
+    ensureAudio();
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.hasAttribute('data-vk')) {
+      var k = t.getAttribute('data-vk'), v = t.getAttribute('data-vv');
+      if (k === 'sound') { settings.sound = v === 'on'; syncSound(); }
+      else settings[k] = v;
+      save();
+      sfx.click();
+      applyView();
+    } else if (t.hasAttribute('data-zoom')) {
+      zoomBy(Number(t.getAttribute('data-zoom')));
+    }
+    if (e.detail) t.blur();
+  });
+  document.addEventListener('click', function (e) {
+    if (!viewpop.hidden && !viewpop.contains(e.target) && e.target !== viewBtn) setView(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && !viewpop.hidden) { setView(false); return; }
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(1); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(-1); }
+    else if ((e.key === 'f' || e.key === 'F') && document.fullscreenEnabled) {
+      e.preventDefault();
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+      else document.documentElement.requestFullscreen().catch(function () {});
+    }
+  });
+
+  var fsBtn = document.getElementById('fsBtn');
+  if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+    var fsBtn2 = document.getElementById('fsBtn2');
+    fsBtn.hidden = false;
+    fsBtn2.hidden = false;
+    [fsBtn, fsBtn2].forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+        else document.documentElement.requestFullscreen().catch(function () {});
+        setView(false);
+        if (e.detail) btn.blur();
+      });
+    });
+    // friendly tip suggesting full screen, until the player turns it off
+    var tip = document.getElementById('fstip'), tipSeen = false;
+    var tipOff = false;
+    try { tipOff = localStorage.getItem('turf-fs-tip-off') === '1'; } catch (err) {}
+    function hideTip() { tip.hidden = true; }
+    if (!tipOff && !document.fullscreenElement) {
+      setTimeout(function () { if (!document.fullscreenElement && !tipSeen) tip.hidden = false; }, 900);
+    }
+    document.getElementById('fsTipGo').addEventListener('click', function () {
+      tipSeen = true; hideTip();
+      document.documentElement.requestFullscreen().catch(function () {});
+    });
+    document.getElementById('fsTipLater').addEventListener('click', function () { tipSeen = true; hideTip(); });
+    document.getElementById('fsTipNever').addEventListener('click', function () {
+      tipSeen = true; hideTip();
+      try { localStorage.setItem('turf-fs-tip-off', '1'); } catch (err) {}
+    });
+    document.addEventListener('fullscreenchange', function () {
+      if (document.fullscreenElement) { tipSeen = true; hideTip(); }
+      fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+      fsBtn2.textContent = fsBtn.textContent;
+      setTimeout(resize, 50);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && inLivePlay() && !paused) setPaused(true); });
+
+  /* ================= Input ================= */
+  var gest = null;
+  function onDown(e) {
+    ensureAudio();
+    if (!overlay.hidden) return;
+    if (e.button !== undefined && e.button > 0) return;
+    e.preventDefault();
+    if (G.bowlerHuman && !G.batterHuman) { bowlAction(); return; }
+    if (!trySwing(nowClock(e))) return;
+    var el = e.currentTarget;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    gest = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    gest.timer = setTimeout(function () { finishGesture(0, 0); }, 150);
+  }
+  function onMove(e) {
+    if (!gest || e.pointerId !== gest.id) return;
+    var dx = e.clientX - gest.x, dy = e.clientY - gest.y;
+    if (Math.sqrt(dx * dx + dy * dy) > 28) finishGesture(dx, dy);
+  }
+  function onUp(e) {
+    if (!gest || e.pointerId !== gest.id) return;
+    finishGesture(e.clientX - gest.x, e.clientY - gest.y);
+  }
+  function gestureStyle(dx, dy) {
+    if (Math.sqrt(dx * dx + dy * dy) < 24) return 'drive';
+    var a = Math.atan2(-dy, dx) * 180 / Math.PI;
+    if (a > -22.5 && a <= 22.5) return 'cut';
+    if (a > 22.5 && a <= 67.5) return 'upper';
+    if (a > 67.5 && a <= 112.5) return 'loft';
+    if (a > 112.5 && a <= 157.5) return 'hook';
+    if (a > 157.5 || a <= -157.5) return 'pull';
+    if (a > -157.5 && a <= -112.5) return 'sweep';
+    if (a > -112.5 && a <= -67.5) return 'defend';
+    return 'reverse';
+  }
+  function finishGesture(dx, dy) {
+    if (!gest) return;
+    clearTimeout(gest.timer);
+    gest = null;
+    resolveStyle(gestureStyle(dx, dy));
+  }
+  [cv, hitbar].forEach(function (el) {
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', function () { if (gest) finishGesture(0, 0); });
+  });
+
+  document.querySelectorAll('.mv').forEach(function (b) {
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      ensureAudio();
+      var v = b.getAttribute('data-mv').split(',');
+      moveBatter(Number(v[0]), Number(v[1]));
+    });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { var v = b.getAttribute('data-mv').split(','); moveBatter(Number(v[0]), Number(v[1])); }
+    });
+  });
+
+  document.getElementById('bowlpanel').addEventListener('click', function (e) {
+    ensureAudio();
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.hasAttribute('data-btype')) { G.bchoice.type = t.getAttribute('data-btype'); sfx.click(); syncBowlUI(); }
+    else if (t.hasAttribute('data-bline')) { G.bchoice.line = Number(t.getAttribute('data-bline')); sfx.click(); syncBowlUI(); }
+    if (e.detail && t.id !== 'bowlBtn') t.blur();
+  });
+  document.getElementById('bowlBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); bowlAction(); });
+  document.getElementById('bowlBtn').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bowlAction(); } });
+
+  var SHOTKEYS = {
+    ' ': 'drive', Spacebar: 'drive', Enter: 'drive', ArrowRight: 'cut', ArrowLeft: 'pull',
+    ArrowUp: 'loft', ArrowDown: 'defend', q: 'sweep', Q: 'sweep', e: 'reverse', E: 'reverse'
+  };
+  var MOVEKEYS = { w: [0, 1], W: [0, 1], s: [0, -1], S: [0, -1], a: [-1, 0], A: [-1, 0], d: [1, 0], D: [1, 0] };
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    ensureAudio();
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (inLivePlay()) { e.preventDefault(); setPaused(!paused); }
+      return;
+    }
+    if (!inLivePlay() || paused || !overlay.hidden || !sheet.hidden) return;
+    if (G.bowlerHuman && G.batterHuman) {
+      var t2 = { 1: 'good', 2: 'full', 3: 'yorker', 4: 'bouncer', 5: 'spin' };
+      var l2 = { z: -1, Z: -1, x: 0, X: 0, c: 1, C: 1 };
+      if (t2[e.key]) { G.bchoice.type = t2[e.key]; syncBowlUI(); e.preventDefault(); return; }
+      if (l2[e.key] !== undefined) { G.bchoice.line = l2[e.key]; syncBowlUI(); e.preventDefault(); return; }
+      if (e.key === 'b' || e.key === 'B') { e.preventDefault(); if (!e.repeat) bowlAction(); return; }
+    }
+    if (G.bowlerHuman && !G.batterHuman) {
+      var types = { 1: 'good', 2: 'full', 3: 'yorker', 4: 'bouncer', 5: 'spin' };
+      if (types[e.key]) { G.bchoice.type = types[e.key]; syncBowlUI(); e.preventDefault(); return; }
+      if (e.key === 'ArrowLeft') { G.bchoice.line = -1; syncBowlUI(); e.preventDefault(); return; }
+      if (e.key === 'ArrowDown') { G.bchoice.line = 0; syncBowlUI(); e.preventDefault(); return; }
+      if (e.key === 'ArrowRight') { G.bchoice.line = 1; syncBowlUI(); e.preventDefault(); return; }
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) bowlAction(); }
+      return;
+    }
+    if (MOVEKEYS[e.key]) {
+      e.preventDefault();
+      moveBatter(MOVEKEYS[e.key][0], MOVEKEYS[e.key][1]);
+      return;
+    }
+    var st = SHOTKEYS[e.key];
+    if (!st) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (e.shiftKey && st === 'cut') st = 'upper';
+    if (e.shiftKey && st === 'pull') st = 'hook';
+    trySwing(nowClock(e), st);
+  });
+
+  /* ================= Boot ================= */
+  G.overs = settings.overs;
+  G.maxW = settings.players - 1;
+  resetBall();
+  syncSound();
+  applyView();
+  setHitbar();
+  hud();
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+  else window.addEventListener('resize', resize);
+  showOverlay('home');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
