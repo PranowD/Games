@@ -199,6 +199,11 @@
     padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(11, 22, 34, 0.9); border: 1px solid var(--line);
   }
   .walkin[hidden] { display: none; }
+  .walkin { pointer-events: none; }
+  @media (hover: none), (pointer: coarse) {
+    .walkin { top: 36%; bottom: auto; }
+    body.lefty .walkin { left: auto; right: 10px; }
+  }
   .walkin.show { animation: slidein 0.35s ease-out; }
   @keyframes slidein { from { transform: translateY(20px); opacity: 0; } }
   .walkin small { display: block; font-size: 11px; color: var(--muted); }
@@ -276,8 +281,41 @@
   .names label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); text-align: left; }
   .names input { font: inherit; font-size: 15px; color: var(--text); background: #0A1826; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
   .names input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .fieldui { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  body.lefty .fu-move { left: auto; right: 8px; }
+  body.lefty .fu-hint { right: auto; left: 10px; text-align: left; }
+  body.lefty .fu-go { right: auto; left: 10px; }
+  body.lefty .fu-chips { left: auto; right: 8px; }
+  body.lefty .fu-info { right: auto; left: 8px; }
+  @media (hover: hover) and (pointer: fine) { .vp-row.touch-only { display: none; } }
+  .fieldui[hidden], .fieldui [hidden] { display: none !important; }
+  .fieldui button { pointer-events: auto; touch-action: manipulation; font-family: inherit; }
+  .fu-move { position: absolute; left: 8px; bottom: 8px; display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); gap: 3px; }
+  .fm { border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 12px; background: rgba(8, 16, 28, 0.45); color: rgba(255, 255, 255, 0.9); font-size: 15px; padding: 0; backdrop-filter: blur(2px); }
+  .fm:active { background: rgba(255, 201, 77, 0.55); color: #2A1E00; }
+  .fm.up { grid-column: 2; grid-row: 1; }
+  .fm.left { grid-column: 1; grid-row: 2; }
+  .fm.right { grid-column: 3; grid-row: 2; }
+  .fm.down { grid-column: 2; grid-row: 3; }
+  .fu-hint { position: absolute; right: 10px; bottom: 12px; max-width: 46%; margin: 0; padding: 6px 10px; border-radius: 10px; background: rgba(8, 16, 28, 0.55); color: rgba(255, 255, 255, 0.92); font-size: 12px; line-height: 1.35; text-align: right; }
+  .fu-chips { position: absolute; left: 8px; top: 30px; display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(8, 16, 28, 0.55); }
+  .fu-chips button { border: 0; border-radius: 999px; background: transparent; color: rgba(255, 255, 255, 0.85); font-size: 12px; font-weight: 700; padding: 7px 14px; min-height: 34px; }
+  .fu-chips button[aria-checked="true"] { background: var(--led); color: #2A1E00; }
+  /* the pitch near the batter stays clear: aim info top right, big button bottom right (beside the pitch) */
+  .fu-bottom { position: absolute; inset: 0; }
+  .fu-info { position: absolute; top: 30px; right: 8px; width: min(56%, 240px); padding: 7px 10px; border-radius: 12px; background: rgba(8, 16, 28, 0.6); color: #fff; }
+  .fu-info b { display: block; font-size: 13px; }
+  .fu-info span { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.75); margin-bottom: 5px; }
+  .fu-meter { position: relative; height: 12px; border-radius: 999px; background: linear-gradient(90deg, #5A1E27, #6B5A1E 30%, #1E5A32 42%, #1E5A32 58%, #6B5A1E 70%, #5A1E27); }
+  .fu-meter .zone { position: absolute; left: 40%; width: 20%; top: -2px; bottom: -2px; border: 2px solid #3FD17A; border-radius: 5px; }
+  .fu-meter .needle { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; left: 50%; background: #fff; border-radius: 2px; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
+  .fu-go { position: absolute; right: 10px; bottom: 10px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); background: var(--led); color: #2A1E00; font-size: 17px; font-weight: 800; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+  .fu-go.release { background: #3FD17A; animation: pulse 0.6s ease-in-out infinite alternate; }
+  .fu-go:disabled { opacity: 0.55; animation: none; }
+  @keyframes pulse { to { transform: scale(1.07); } }
+  @media (prefers-reduced-motion: reduce) { .fu-go.release { animation: none; } }
   .bowlpanel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-  .bowlpanel[hidden], .move[hidden], .hitbar[hidden] { display: none; }
+  .bowlpanel[hidden], .move[hidden], .hitbar[hidden], .controls[hidden] { display: none; }
   .bp-row { display: flex; align-items: center; gap: 8px; }
   .bp-row .gl { width: 52px; flex: none; }
   .bp-seg { flex: 1; display: flex; }
@@ -471,6 +509,18 @@
           <button type="button" role="radio" data-vk="panel" data-vv="compact">Compact, bigger field</button>
         </div>
       </div>
+      <div class="vp-row touch-only"><span class="gl">Main hand (on-field buttons)</span>
+        <div class="seg" role="radiogroup" aria-label="Main hand">
+          <button type="button" role="radio" data-vk="hand" data-vv="right">Right-handed</button>
+          <button type="button" role="radio" data-vk="hand" data-vv="left">Left-handed</button>
+        </div>
+      </div>
+      <div class="vp-row touch-only"><span class="gl">Shot ring</span>
+        <div class="seg" role="radiogroup" aria-label="Shot ring size">
+          <button type="button" role="radio" data-vk="ring" data-vv="normal">Normal</button>
+          <button type="button" role="radio" data-vk="ring" data-vv="large">Large</button>
+        </div>
+      </div>
       <div class="vp-row"><span class="gl">Sound</span>
         <div class="seg" role="radiogroup" aria-label="Sound">
           <button type="button" role="radio" data-vk="sound" data-vv="on">On</button>
@@ -505,6 +555,26 @@
   <div class="stage">
     <canvas id="cv" width="360" height="460" role="img" aria-label="Turf cricket ground seen from behind the batter"></canvas>
     <div class="walkin" id="walkin" hidden aria-live="polite"></div>
+    <div class="fieldui" id="fieldui" hidden>
+      <div class="fu-move" id="fuMove" role="group" aria-label="Move the batter">
+        <button type="button" class="fm up" data-mv="0,1" aria-label="Step forward">&#9650;</button>
+        <button type="button" class="fm left" data-mv="-1,0" aria-label="Move left">&#9664;</button>
+        <button type="button" class="fm right" data-mv="1,0" aria-label="Move right">&#9654;</button>
+        <button type="button" class="fm down" data-mv="0,-1" aria-label="Step back">&#9660;</button>
+      </div>
+      <p class="fu-hint" id="fuHint">Tap as the ball arrives to drive. Swipe any direction for other shots.</p>
+      <div class="fu-bowl" id="fuBowl">
+        <div class="fu-chips" role="radiogroup" aria-label="Bowling style">
+          <button type="button" role="radio" data-fstyle="pace">Pace</button>
+          <button type="button" role="radio" data-fstyle="spin">Spin</button>
+        </div>
+        <div class="fu-bottom">
+          <div class="fu-info"><b id="fuAim">Good length, stumps</b><span id="fuTip">Tap the pitch to aim</span>
+            <div class="fu-meter" aria-hidden="true"><div class="zone"></div><div class="needle" id="fuNeedle"></div></div></div>
+          <button type="button" class="fu-go" id="fuGo">Bowl</button>
+        </div>
+      </div>
+    </div>
     <div class="celeb" id="celeb" hidden></div>
     <div class="overlay" id="overlay" hidden></div>
   </div>
@@ -635,7 +705,7 @@
     { d: 0.78, u: -205 }, { d: 1.52, u: 10 }, { d: 0.3, u: -225 }
   ];
 
-  var settings = { overs: 2, diff: 'medium', sound: true, players: 6, mode: 'full', p1: 'Player 1', p2: 'Player 2', theme: 'night', zoom: 1, panel: 'full' };
+  var settings = { overs: 2, diff: 'medium', sound: true, players: 6, mode: 'full', p1: 'Player 1', p2: 'Player 2', theme: 'night', zoom: 1, panel: 'full', hand: 'right', ring: 'normal' };
   var stats = { played: 0, won: 0, best: {} };
   try {
     var sv = JSON.parse(localStorage.getItem('turf-settings') || 'null');
@@ -648,6 +718,8 @@
       if (typeof sv.zoom === 'number' && sv.zoom >= 0.8 && sv.zoom <= 1.4) settings.zoom = sv.zoom;
       if (sv.panel === 'full' || sv.panel === 'compact') settings.panel = sv.panel;
       if (typeof sv.me === 'string') settings.me = sv.me.slice(0, 14);
+      if (sv.hand === 'left' || sv.hand === 'right') settings.hand = sv.hand;
+      if (sv.ring === 'normal' || sv.ring === 'large') settings.ring = sv.ring;
       if (typeof sv.p1 === 'string' && sv.p1.trim()) settings.p1 = sv.p1.slice(0, 14);
       if (typeof sv.p2 === 'string' && sv.p2.trim()) settings.p2 = sv.p2.slice(0, 14);
       if (typeof sv.sound === 'boolean') settings.sound = sv.sound;
@@ -978,9 +1050,21 @@
     function raw(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
     function connect() {
       var base = LIVE_CONFIG.url.replace(/\/$/, '').replace(/^https:/i, 'wss:');
+      G.liveStatusText = '';
       try { ws = new WebSocket(base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(LIVE_CONFIG.key) + '&vsn=1.0.0'); }
       catch (e) { onState('error', 'Could not open a connection'); return; }
+      onState('socket');
+      var opened = false;
+      var sock = ws;
+      setTimeout(function () {
+        if (!opened && !closed && sock === ws && sock.readyState === 0) {
+          onState('error', 'This device can\u2019t reach Supabase. If you\u2019re on office or school Wi-Fi, a VPN, or an ad blocker, try mobile data or another network. Retrying\u2026');
+          try { sock.close(); } catch (e) {}
+        }
+      }, 8000);
       ws.onopen = function () {
+        opened = true;
+        onState('open');
         joinRef = String(++ref);
         raw({ topic: topic, event: 'phx_join', ref: joinRef, join_ref: joinRef,
           payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false } } });
@@ -1006,10 +1090,12 @@
           joined = false;
         }
       };
-      ws.onclose = function () {
+      ws.onclose = function (ev) {
+        if (!opened) onState('error', 'Supabase did not accept the connection (code ' + (ev && ev.code) + '). Check your internet, the Project URL and the publishable key. Retrying\u2026');
+        else if (!joined && ev && ev.code && ev.code !== 1000) onState('error', 'Connection closed while joining (code ' + ev.code + (ev.reason ? ', ' + ev.reason : '') + ').');
         joined = false;
         clearInterval(hb);
-        if (!closed) { onState('reconnecting'); setTimeout(connect, 2000); }
+        if (!closed) { if (opened) onState('reconnecting'); setTimeout(connect, 2500); }
       };
       ws.onerror = function () {};
     }
@@ -1035,7 +1121,7 @@
   function cleanCode(v) { return String(v || '').toUpperCase().replace(/^TURF-?/, '').replace(/[^A-Z0-9]/g, '').slice(0, 4); }
 
   function liveSend(m) { if (G.live && G.live.tx) G.live.tx.send(m); }
-  function liveStatus(text) { var el = document.getElementById('liveStatus'); if (el) el.textContent = text; }
+  function liveStatus(text) { G.liveStatusText = text; var el = document.getElementById('liveStatus'); if (el) el.textContent = text; }
 
   function liveOpen(role, code, myName) {
     liveClose(true);
@@ -1045,19 +1131,24 @@
       if (!G.live) return;
       G.live.state = st;
       if (st === 'joined') {
-        liveStatus(role === 'host' ? 'Room ready. Waiting for your friend to join\u2026' : 'Connected. Finding the host\u2026');
+        liveStatus(role === 'host' ? 'Step 3 of 3: room ready. Waiting for your friend to join\u2026 Keep this screen open.' : 'Step 3 of 3: in the room. Finding the host\u2026');
         if (role === 'guest') {
           var sayHello = function () { if (G.live && !G.live.oppName) liveSend({ t: 'hello', name: myName, v: 1 }); };
           sayHello();
           clearInterval(G.live.helloTimer);
           G.live.helloTimer = setInterval(sayHello, 2000);
-          setTimeout(function () { if (G.live && !G.live.oppName) liveStatus('Still looking for room TURF-' + code + '. Check the code, and that your friend has the room open.'); }, 9000);
+          setTimeout(function () { if (G.live && !G.live.oppName) liveStatus('Still looking for room TURF-' + code + '. Make sure your friend\u2019s room screen is still open (phones pause web pages when the screen locks), then tap Join again.'); }, 9000);
         }
       } else if (st === 'reconnecting') {
         liveStatus('Connection lost. Reconnecting\u2026');
         flashHint('Reconnecting\u2026');
+      } else if (st === 'socket') {
+        liveStatus('Step 1 of 3: connecting to Supabase\u2026');
+      } else if (st === 'open') {
+        liveStatus('Step 2 of 3: connected to Supabase. Opening room TURF-' + code + '\u2026');
       } else if (st === 'error') {
-        liveStatus('Could not connect: ' + (info || 'unknown error') + '. Check the Supabase settings in the game file.');
+        G.live.lastError = String(info || 'unknown error');
+        liveStatus('Could not connect: ' + G.live.lastError);
       }
     });
   }
@@ -1294,6 +1385,7 @@
     G.celebs = []; G.celebrate = null; G.fwQueue = []; FX.length = 0; hideCeleb();
     G.ended = false; G.result = ''; G.finaleDone = false; G.endLine = null; G.dimT = -1e9;
     if (G.bowlerHuman) G.bowl = { balls: 0, runs: 0, wkts: 0, wides: 0, dots: 0 };
+    G.aim = null;
   }
 
   function startMatch() {
@@ -1503,7 +1595,52 @@
       lockMeter();
     }
   }
+  // where a tap on the field lands on the pitch (undoing the camera zoom and perspective)
+  function screenToWorld(cx, cy) {
+    var r = cv.getBoundingClientRect();
+    var lx = (cx - r.left) * LW / r.width, ly = (cy - r.top) * LH / r.height;
+    var zm = settings.zoom || 1;
+    var wx = (lx - CX) / zm + CX, wy = (ly - 265) / zm + 265;
+    var d = PA / (wy - PY0) - PB;
+    var sc = PB / (d + PB);
+    return { d: d, u: (wx - CX) / sc, lx: lx, ly: ly };
+  }
+  function lengthFor(d) { return d < 0.16 ? 'yorker' : d < 0.34 ? 'full' : d < 0.52 ? 'good' : 'bouncer'; }
+  var TYPE_D = { yorker: 0.08, full: 0.26, good: 0.42, spin: 0.36, bouncer: 0.62 };
+  function setAim(d, u) {
+    d = clamp(d, 0.04, 0.78);
+    u = clamp(u, -38, 38);
+    G.aim = { d: d, u: u };
+    G.bchoice.line = u < -9 ? -1 : (u > 9 ? 1 : 0);
+    if (G.bchoice.type !== 'spin') G.bchoice.type = lengthFor(d);
+    sfx.click();
+    syncBowlUI();
+  }
+  function aimPoint() {
+    if (G.aim) return G.aim;
+    return { d: TYPE_D[G.bchoice.type] || 0.42, u: G.bchoice.line * 20 };
+  }
+
   function syncBowlUI() {
+    var fgo = document.getElementById('fuGo');
+    if (fgo) {
+      var names = { good: 'Good length', full: 'Full', yorker: 'Yorker', bouncer: 'Bouncer', spin: 'Spin' };
+      var lines = { '-1': 'leg side', '0': 'stumps', '1': 'off side' };
+      document.getElementById('fuAim').textContent = names[G.bchoice.type] + ', ' + lines[String(G.bchoice.line)];
+      document.querySelectorAll('[data-fstyle]').forEach(function (b) {
+        b.setAttribute('aria-checked', String((G.bchoice.type === 'spin') === (b.getAttribute('data-fstyle') === 'spin')));
+      });
+      var tip = document.getElementById('fuTip');
+      fgo.classList.remove('release');
+      if (G.phase === 'aim') { fgo.textContent = 'Bowl'; fgo.disabled = false; if (!(G.batterHuman && G.bowlerHuman)) tip.textContent = 'Tap the pitch to aim, then Bowl'; }
+      else if (G.phase === 'runup' && G.meter && !G.meter.locked) { fgo.textContent = 'Release!'; fgo.disabled = false; fgo.classList.add('release'); tip.textContent = 'Tap when the needle is in the green'; }
+      else {
+        fgo.textContent = '\u2026'; fgo.disabled = true;
+        if (G.meter && G.meter.locked) tip.textContent = G.meter.acc > 0.8 ? 'On target!' : (G.meter.acc > 0.45 ? 'Decent line and length' : 'Loose ball!');
+      }
+      var fn = document.getElementById('fuNeedle');
+      fn.style.left = (G.meter ? (G.meter.locked ? G.meter.pos : meterPos()) : 0.5) * 100 + '%';
+    }
     var panel = document.getElementById('bowlpanel');
     if (!panel) return;
     panel.querySelectorAll('[data-btype]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-btype') === G.bchoice.type)); });
@@ -1525,6 +1662,18 @@
   function setControls() {
     var bowling = G.inMatch && G.bowlerHuman;
     var batting = !G.inMatch || G.batterHuman;
+    var fu = document.getElementById('fieldui');
+    if (touchLike) {
+      document.querySelector('.controls').hidden = true;
+      fu.hidden = !G.inMatch;
+      document.getElementById('fuMove').hidden = !batting || bowling;
+      document.getElementById('fuHint').hidden = !batting || bowling;
+      document.getElementById('fuBowl').hidden = !bowling;
+      if (bowling && batting) document.getElementById('fuTip').textContent = 'Bowler: aim, then Bowl. Batter: tap or swipe the field.';
+      syncBowlUI();
+      return;
+    }
+    fu.hidden = true;
     document.getElementById('bowlpanel').hidden = !bowling;
     // with two players on one screen the bowler gets the panel and the batter plays on the field
     document.querySelector('.move').hidden = !batting || (bowling && touchLike);
@@ -2687,6 +2836,18 @@
     drawStumps(1, -1);
 
     // bowler and fielders, far to near
+    // bowler's target on the pitch
+    if (G.bowlerHuman && G.inMatch && (G.phase === 'aim' || G.phase === 'runup')) {
+      var ap = aimPoint(), pg = proj(ap.d, ap.u, 0), pr = 1 + 0.15 * Math.sin(clock / 160);
+      ctx.save();
+      ctx.strokeStyle = C.led;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(pg.x, pg.y, 12 * pg.s * pr, 5 * pg.s * pr, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,201,77,0.35)';
+      ctx.beginPath(); ctx.ellipse(pg.x, pg.y, 7 * pg.s, 3 * pg.s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
     var people = [];
     var K = kits();
     var fl = G.flight && !G.flight.done ? G.flight : null;
@@ -2767,6 +2928,7 @@
       ctx.fillRect(-10, -10, LW + 20, LH + 20);
     }
     drawCallout();
+    drawRing();
     drawFX();
     if (clock - G.flashT < 600) {
       ctx.fillStyle = 'rgba(255,60,80,' + (0.32 * (1 - (clock - G.flashT) / 600)) + ')';
@@ -2785,6 +2947,42 @@
       ctx.fillStyle = C.led;
       ctx.fillText(G.hint, LW / 2, 250);
     }
+  }
+
+  // radial shot guide that appears under the batter's finger
+  var RING = [['cut', 'Cut', 0], ['upper', 'Upper', 45], ['loft', 'Loft', 90], ['hook', 'Hook', 135], ['pull', 'Pull', 180],
+    ['sweep', 'Sweep', 225], ['defend', 'Block', 270], ['reverse', 'Rev', 315]];
+  function drawRing() {
+    var g = G.ring;
+    if (!g) return;
+    var age = clock - (g.end || clock);
+    if (g.end && age > 520) { G.ring = null; return; }
+    var a = g.end ? clamp(1 - age / 520, 0, 1) : clamp((clock - g.t0) / 90, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(g.x, g.y);
+    if (settings.ring === 'large') ctx.scale(1.4, 1.4);
+    ctx.fillStyle = 'rgba(8,16,28,0.45)';
+    ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = '700 10px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    RING.forEach(function (it) {
+      var rad = it[2] * Math.PI / 180, x = Math.cos(rad) * 43, y = -Math.sin(rad) * 43;
+      var on = g.style === it[0];
+      if (on) { ctx.fillStyle = C.led; ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = on ? '#2A1E00' : 'rgba(255,255,255,0.85)';
+      ctx.fillText(it[1], x, y);
+    });
+    var center = !g.style || g.style === 'drive';
+    ctx.fillStyle = center ? C.led : 'rgba(255,255,255,0.2)';
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = center ? '#2A1E00' : '#fff';
+    ctx.fillText('Drive', 0, 0);
+    ctx.restore();
   }
 
   function drawSnow() {
@@ -2981,6 +3179,13 @@
         '<p>Same target, same deliveries, ball for ball. Can you do better?</p>' +
         '<button class="btn primary" data-act="accept" type="button">' + (reply ? 'Play again' : 'Accept challenge') + '</button>' +
         '<button class="link" data-act="decline" type="button">Not now</button></div>';
+    } else if (kind === 'live' && G.pendingRoom && liveConfigured()) {
+      h = '<div class="card"><p class="small">You\u2019re invited to a live match</p><div class="score-big roomcode">TURF-' + G.pendingRoom + '</div>' +
+        '<div class="names" style="grid-template-columns:1fr"><label>Your name<input id="liveName" maxlength="14" value="' + esc(settings.me || '') + '" placeholder="e.g. Rahul" autocomplete="off"></label></div>' +
+        '<input type="hidden" id="liveCode" value="TURF-' + G.pendingRoom + '">' +
+        '<button class="btn primary" data-act="livejoin" type="button">Join the match</button>' +
+        '<p class="small">Tap Join. The match starts when both players tap I\u2019m ready.</p>' +
+        '<button class="link" data-act="menu" type="button">Not now</button></div>';
     } else if (kind === 'live') {
       if (!liveConfigured()) {
         h = '<div class="card"><h2>Live match</h2>' +
@@ -3004,11 +3209,12 @@
         '<p>Send this code or link to your friend. The match starts when they join.</p>' +
         linkBox(inviteLink()) +
         (navigator.share ? '<button class="btn primary" data-act="liveshare" type="button">Share invite</button>' : '') +
-        '<p class="small" id="liveStatus" aria-live="polite">Connecting\u2026</p>' +
+        '<p class="small" id="liveStatus" aria-live="polite">' + esc(G.liveStatusText || 'Connecting\u2026') + '</p>' +
         '<button class="link" data-act="liveleave" type="button">Cancel</button></div>';
     } else if (kind === 'joining') {
       h = '<div class="card"><h2>Joining TURF-' + G.live.code + '</h2>' +
-        '<p class="small" id="liveStatus" aria-live="polite">Connecting\u2026</p>' +
+        '<p class="small" id="liveStatus" aria-live="polite">' + esc(G.liveStatusText || 'Connecting\u2026') + '</p>' +
+        '<button class="btn" data-act="liveretry" type="button">Try again</button>' +
         '<button class="link" data-act="liveleave" type="button">Cancel</button></div>';
     } else if (kind === 'livetoss') {
       var L = G.live, firstName = L.firstSide === 'you' ? hostName() : guestName();
@@ -3054,7 +3260,8 @@
     } else if (kind === 'bowlintro') {
       h = '<div class="card"><h2>You bowl first</h2>' +
         '<ul class="tips">' +
-        '<li>Pick a <b>delivery</b> and a <b>line</b> below the field' + (touchLike ? '' : ' (keys 1-5 and \u2190 \u2193 \u2192)') + '.</li>' +
+        (touchLike ? '<li><b>Tap the pitch</b> where you want the ball to land: near the batter for a yorker, further up for full, good length or a bouncer. Left or right sets the line.</li><li>Choose <b>Pace</b> or <b>Spin</b> at the top left.</li>'
+          : '<li>Pick a <b>delivery</b> and a <b>line</b> below the field (keys 1-5 and \u2190 \u2193 \u2192).</li>') +
         '<li>Tap <b>Bowl</b>' + (touchLike ? ' (or the field)' : ' (or Space)') + ' to start the run-up, then tap again to stop the needle. Green means on target.</li>' +
         '<li>Miss the green and the ball goes loose: yorkers become full tosses, bouncers sit up, and way off means a wide.</li>' +
         '<li>Mix it up: bouncers for hookers, yorkers at the death, spin to tempt the big shot.</li></ul>' +
@@ -3444,6 +3651,9 @@
         showOverlay('joining');
       }
       G.pendingRoom = null;
+    } else if (act === 'liveretry') {
+      var rc = G.live ? G.live.code : null, rn = G.live ? G.live.myName : 'Player';
+      if (rc) { liveOpen('guest', rc, rn); showOverlay('joining'); }
     } else if (act === 'liveshare') {
       shareLink(inviteLink(), G.live.myName + ' invites you to a live Turf Cricket match. Room TURF-' + G.live.code + ':', t);
     } else if (act === 'copylink') {
@@ -3520,6 +3730,7 @@
       startMatch();
     } else if (act === 'menu') {
       G.challenge = null;
+      G.pendingRoom = null;
       if (G.live) { liveClose(false); G.twoP = false; }
       G.target = 0; G.runs = 0; G.wkts = 0; G.balls = 0; G.thisOver = [];
       G.batTeam = 'you'; G.batterHuman = true; G.bowlerHuman = false; G.twoP = false; G.order = null; setControls();
@@ -3570,6 +3781,7 @@
   function applyView() {
     TH = THEMES[settings.theme] || THEMES.night;
     document.body.classList.toggle('compact', settings.panel === 'compact');
+    document.body.classList.toggle('lefty', settings.hand === 'left');
     document.getElementById('zoomVal').textContent = Math.round(settings.zoom * 100) + '%';
     viewpop.querySelectorAll('[data-vk]').forEach(function (b) {
       var k = b.getAttribute('data-vk'), v = b.getAttribute('data-vv');
@@ -3674,8 +3886,17 @@
     if (!overlay.hidden) return;
     if (e.button !== undefined && e.button > 0) return;
     e.preventDefault();
+    if (G.bowlerHuman && G.phase === 'aim' && e.currentTarget === cv) {
+      var w = screenToWorld(e.clientX, e.clientY);
+      setAim(w.d, w.u);
+      return;
+    }
     if (G.bowlerHuman && !G.batterHuman) { bowlAction(); return; }
     if (!trySwing(nowClock(e))) return;
+    if (touchLike && e.currentTarget === cv) {
+      var p0 = screenToWorld(e.clientX, e.clientY);
+      G.ring = { x: p0.lx, y: p0.ly, t0: clock, style: null, end: 0, cx: e.clientX, cy: e.clientY };
+    }
     var el = e.currentTarget;
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
     gest = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -3684,6 +3905,7 @@
   function onMove(e) {
     if (!gest || e.pointerId !== gest.id) return;
     var dx = e.clientX - gest.x, dy = e.clientY - gest.y;
+    if (G.ring && !G.ring.end) G.ring.style = gestureStyle(dx, dy);
     if (Math.sqrt(dx * dx + dy * dy) > 28) finishGesture(dx, dy);
   }
   function onUp(e) {
@@ -3706,7 +3928,9 @@
     if (!gest) return;
     clearTimeout(gest.timer);
     gest = null;
-    resolveStyle(gestureStyle(dx, dy));
+    var st = gestureStyle(dx, dy);
+    if (G.ring) { G.ring.style = st; G.ring.end = clock; }
+    resolveStyle(st);
   }
   [cv, hitbar].forEach(function (el) {
     el.addEventListener('pointerdown', onDown);
@@ -3731,12 +3955,32 @@
     ensureAudio();
     var t = e.target.closest('button');
     if (!t) return;
-    if (t.hasAttribute('data-btype')) { G.bchoice.type = t.getAttribute('data-btype'); sfx.click(); syncBowlUI(); }
-    else if (t.hasAttribute('data-bline')) { G.bchoice.line = Number(t.getAttribute('data-bline')); sfx.click(); syncBowlUI(); }
+    if (t.hasAttribute('data-btype')) { G.bchoice.type = t.getAttribute('data-btype'); G.aim = null; sfx.click(); syncBowlUI(); }
+    else if (t.hasAttribute('data-bline')) { G.bchoice.line = Number(t.getAttribute('data-bline')); G.aim = null; sfx.click(); syncBowlUI(); }
     if (e.detail && t.id !== 'bowlBtn') t.blur();
   });
   document.getElementById('bowlBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); bowlAction(); });
   document.getElementById('bowlBtn').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bowlAction(); } });
+
+  document.getElementById('fuGo').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); bowlAction(); });
+  document.querySelectorAll('[data-fstyle]').forEach(function (b) {
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      if (G.phase !== 'aim') return;
+      var spin = b.getAttribute('data-fstyle') === 'spin';
+      G.bchoice.type = spin ? 'spin' : lengthFor(aimPoint().d);
+      sfx.click();
+      syncBowlUI();
+    });
+  });
+  document.querySelectorAll('.fm').forEach(function (b) {
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      ensureAudio();
+      var v = b.getAttribute('data-mv').split(',');
+      moveBatter(Number(v[0]), Number(v[1]));
+    });
+  });
 
   var SHOTKEYS = {
     ' ': 'drive', Spacebar: 'drive', Enter: 'drive', ArrowRight: 'cut', ArrowLeft: 'pull',
@@ -3788,6 +4032,7 @@
   syncSound();
   applyView();
   setHitbar();
+  setControls();
   hud();
   resize();
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
